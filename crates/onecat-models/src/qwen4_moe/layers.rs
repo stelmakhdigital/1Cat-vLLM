@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Copyright (c) 2025-2026 1CatAI and contributors
 // 1Cat-vLLM 2.0.0 — Qwen4-MoE target layer loop orchestrator (safe Rust).
+// onecat-loc-exempt: cohesive whole-stack layer orchestrator; the recurrent-depth visit
+// overlay (loop_sched) added ~14 LOC over the 800 default cap (allowlisted at 850).
 
 use anyhow::Result;
 use onecat_ops::comm as ops_comm;
