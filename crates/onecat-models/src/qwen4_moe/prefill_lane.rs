@@ -261,7 +261,7 @@ impl Qwen4PrefillLaneRunner {
             allow_verify_gdn_3in1: false,
             sp_hc_graph_safe: false,
             split: None,
-            loop_visits: self.shared.loop_visits.as_deref(),
+            loop_visits: self.shared.loop_visits.as_deref().map(Vec::as_slice),
         }
     }
 }

@@ -16,6 +16,7 @@ mod dflash2_forward;
 mod dflash2_ring;
 mod dflash2_round;
 mod dflash2_weights;
+mod loop_sched;
 mod embed;
 mod gdn;
 mod hc;
@@ -140,6 +141,7 @@ impl Qwen4MoeRank {
             allow_verify_gdn_3in1: true,
             sp_hc_graph_safe,
             split: None,
+            loop_visits: self.shared.loop_visits.as_deref().map(Vec::as_slice),
         }
     }
 
@@ -694,6 +696,47 @@ impl Qwen4MoeRank {
             .map(|d| d.shared.steps)
             .or_else(|| mtp.as_ref().map(|m| m.shared.steps))
             .unwrap_or(0);
+        // Recurrent-depth ("looped") overlay: opt-in via `ONECAT_LOOP_CKPT` pointing at an
+        // `alesha-v3` `ckpt_final.safetensors` sidecar (adapter weights are never merged into
+        // the base pack); the adjacent `ckpt_final.json` carries `loop_config`. Only the
+        // layer-visit order changes here; cross-pass adapter math lands in a later stage.
+        // `ONECAT_LOOP_PASSES` overrides runtime depth `T` (quality experiments / identity gate).
+        let loop_cfg: Option<loop_sched::Qwen4LoopConfig> =
+            match std::env::var("ONECAT_LOOP_CKPT") {
+                Err(_) => None,
+                Ok(ckpt) => {
+                    let ckpt = std::path::PathBuf::from(ckpt);
+                    let json_path = ckpt.with_extension("json");
+                    let raw = std::fs::read_to_string(&json_path).with_context(|| {
+                        format!(
+                            "ONECAT_LOOP_CKPT='{}' set but its loop_config '{}' is unreadable",
+                            ckpt.display(),
+                            json_path.display()
+                        )
+                    })?;
+                    let mut cfg = loop_sched::Qwen4LoopConfig::from_json(&raw).with_context(|| {
+                        format!("malformed loop_config in '{}'", json_path.display())
+                    })?;
+                    if let Ok(t) = std::env::var("ONECAT_LOOP_PASSES") {
+                        let t: usize = t.trim().parse().map_err(|e| {
+                            anyhow::anyhow!("ONECAT_LOOP_PASSES='{}': not a number", t.trim())
+                        })?;
+                        cfg.num_passes = t;
+                    }
+                    cfg.validate(layers.len())?;
+                    tracing::info!(
+                        "[onecat loop] recurrent-depth core=[{}..{}) passes={} over {} layers (ckpt {})",
+                        cfg.core_start,
+                        cfg.core_end,
+                        cfg.num_passes,
+                        layers.len(),
+                        ckpt.display()
+                    );
+                    Some(cfg)
+                }
+            };
+        let loop_visits: Option<std::sync::Arc<Vec<(usize, usize)>>> =
+            loop_cfg.map(|c| std::sync::Arc::new(c.visits(layers.len())));
         let shared = Arc::new(Qwen4Shared {
             _arena: arena,
             rank,
