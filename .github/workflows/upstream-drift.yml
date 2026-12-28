@@ -1,0 +1,30 @@
+name: upstream-drift-check
+# Weekly dry-run: can `looped-qwen4` still rebase cleanly onto upstream/main?
+on:
+  schedule: [{cron: '0 6 * * 1'}]   # Mondays 06:00 UTC
+  workflow_dispatch:
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: looped-qwen4
+          fetch-depth: 0
+      - name: fetch upstream
+        run: |
+          git remote add upstream https://github.com/1CatAI/1CatRT.git
+          git fetch -q upstream main
+      - name: rebase dry-run (merge-tree)
+        run: |
+          set -o pipefail
+          if git merge-tree --write-tree --name-only HEAD upstream/main > drift.txt; then
+            echo "UPSTREAM DRIFT OK"
+            echo '## ✅ looped-qwen4 rebases cleanly onto upstream/main' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "UPSTREAM DRIFT: conflicts predicted"
+            cat drift.txt
+            echo '## ⚠️ rebase onto upstream/main will conflict' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"; tail -40 drift.txt >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
