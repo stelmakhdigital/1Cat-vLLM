@@ -12,8 +12,60 @@
 //
 // Reference semantics: `jasontitus/loopedqwen-next` (`loop_math.py`), same `alesha-v3` format.
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use serde_json::Value;
+use std::sync::Arc;
+
+/// Resolved recurrent-depth overlay: validated config + immutable visit schedule,
+/// shared by every step through `Qwen4Shared`.
+#[derive(Debug)]
+pub(super) struct Qwen4LoopState {
+    pub(super) cfg: Qwen4LoopConfig,
+    pub(super) visits: Vec<(usize, usize)>,
+}
+
+impl Qwen4LoopState {
+    /// Opt-in from environment: `ONECAT_LOOP_CKPT` points at an `alesha-v3`
+    /// `ckpt_final.safetensors` sidecar (adapter weights are never merged into the base
+    /// pack); the adjacent `ckpt_final.json` carries `loop_config`. `ONECAT_LOOP_PASSES`
+    /// overrides the runtime depth `T` (quality experiments / identity gate).
+    /// Cross-pass adapter math is applied in a later stage; until then any `T != 1`
+    /// changes only the layer-visit order and is NOT numerically valid.
+    pub(super) fn from_env(num_layers: usize) -> Result<Option<Arc<Self>>> {
+        let Ok(ckpt) = std::env::var("ONECAT_LOOP_CKPT") else {
+            return Ok(None);
+        };
+        let ckpt = std::path::PathBuf::from(ckpt);
+        let json_path = ckpt.with_extension("json");
+        let raw = std::fs::read_to_string(&json_path).with_context(|| {
+            format!(
+                "ONECAT_LOOP_CKPT='{}' set but its loop_config '{}' is unreadable",
+                ckpt.display(),
+                json_path.display()
+            )
+        })?;
+        let mut cfg = Qwen4LoopConfig::from_json(&raw)
+            .with_context(|| format!("malformed loop_config in '{}'", json_path.display()))?;
+        if let Ok(t) = std::env::var("ONECAT_LOOP_PASSES") {
+            cfg.num_passes = t.trim().parse().with_context(|| {
+                format!("ONECAT_LOOP_PASSES='{}': not a number", t.trim())
+            })?;
+        }
+        cfg.validate(num_layers)?;
+        tracing::info!(
+            "[onecat loop] recurrent-depth core=[{}..{}) passes={} over {} layers (ckpt {})",
+            cfg.core_start,
+            cfg.core_end,
+            cfg.num_passes,
+            num_layers,
+            ckpt.display()
+        );
+        Ok(Some(Arc::new(Self {
+            cfg,
+            visits: cfg.visits(num_layers),
+        })))
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Qwen4LoopConfig {

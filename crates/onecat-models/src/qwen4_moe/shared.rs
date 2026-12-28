@@ -89,10 +89,8 @@ pub(super) struct Qwen4Shared {
     pub(super) ple: Option<Arc<PleShared>>,
     pub(super) dflash2: Option<Arc<Qwen4DFlash2Shared>>,
     pub(super) mtp: Option<Arc<Qwen4MtpShared>>,
-    /// Recurrent-depth adapter config (opt-in via `ONECAT_LOOP_CKPT`), `None` = stock stack.
-    pub(super) loop_cfg: Option<loop_sched::Qwen4LoopConfig>,
-    /// Immutable `[(layer, pass)]` visit schedule for the looped overlay (built once at init).
-    pub(super) loop_visits: Option<Arc<Vec<(usize, usize)>>>,
+    /// Recurrent-depth overlay (`ONECAT_LOOP_CKPT`), `None` = stock stack order.
+    pub(super) loop_state: Option<Arc<loop_sched::Qwen4LoopState>>,
 }
 
 /// Geometry and sizing descriptor for allocating a private `Qwen4Scratch`.
