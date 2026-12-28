@@ -704,6 +704,8 @@ impl Qwen4MoeRank {
             hc_lowrank,
             hyper_dim,
             use_hc,
+            loop_cfg,
+            loop_visits,
             inter_local,
             moe_inter_local,
             shared_inter_local,

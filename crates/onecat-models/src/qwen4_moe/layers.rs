@@ -114,8 +114,21 @@ impl Qwen4ExecView<'_> {
         let mut hc_mix_in_tap: Option<usize> = None;
 
         let df_uses_hyper_mean = sh.use_hc && sh.dflash2.as_ref().is_some_and(|df| !df.is_causal);
-        for i in layer_start..layer_end {
-            if pacer.before_layer(i - layer_start)? {
+        // Recurrent-depth ("looped") overlay: when `loop_visits` is present and this call spans
+        // the whole stack, iterate its `[(layer, pass)]` schedule (prelude, core x T, coda) so
+        // every per-layer flag below carries across repeated core visits exactly as it would
+        // across an extended stack. Without the overlay (or on sub-range calls, e.g. MTP/DFlash
+        // stages) this is the plain `layer_start..layer_end` order, bit-identical to stock.
+        let stock_visits: Vec<(usize, usize)>;
+        let visits: &[(usize, usize)] = match self.loop_visits {
+            Some(v) if layer_start == 0 && layer_end == num_layers => v,
+            _ => {
+                stock_visits = (layer_start..layer_end).map(|l| (l, 0)).collect();
+                &stock_visits
+            }
+        };
+        for (visit_idx, &(i, _loop_pass)) in visits.iter().enumerate() {
+            if pacer.before_layer(visit_idx)? {
                 if let Some(ple_scratch) = self.ple_scratch
                     && ple_scratch.pending_async_wait.replace(false)
                 {

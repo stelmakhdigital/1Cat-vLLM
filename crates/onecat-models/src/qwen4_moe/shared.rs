@@ -15,6 +15,8 @@ use onecat_plan::{
 };
 use onecat_weights::WeightArena;
 
+use super::loop_sched;
+
 use crate::blocks::SplitSave;
 use crate::blocks::{
     DcpAttentionState, HybridGdnPool, PagedKvArena, TieredKvLaneScratch, TieredKvShared,
@@ -87,6 +89,10 @@ pub(super) struct Qwen4Shared {
     pub(super) ple: Option<Arc<PleShared>>,
     pub(super) dflash2: Option<Arc<Qwen4DFlash2Shared>>,
     pub(super) mtp: Option<Arc<Qwen4MtpShared>>,
+    /// Recurrent-depth adapter config (opt-in via `ONECAT_LOOP_CKPT`), `None` = stock stack.
+    pub(super) loop_cfg: Option<loop_sched::Qwen4LoopConfig>,
+    /// Immutable `[(layer, pass)]` visit schedule for the looped overlay (built once at init).
+    pub(super) loop_visits: Option<Arc<Vec<(usize, usize)>>>,
 }
 
 /// Geometry and sizing descriptor for allocating a private `Qwen4Scratch`.
@@ -279,6 +285,8 @@ pub(super) struct Qwen4ExecView<'a> {
     pub(super) allow_verify_gdn_3in1: bool,
     pub(super) sp_hc_graph_safe: bool,
     pub(super) split: Option<SplitSave>,
+    /// Non-`None` only for whole-stack calls: recurrent-depth visit schedule (see `Qwen4Shared`).
+    pub(super) loop_visits: Option<&'a [(usize, usize)]>,
 }
 
 /// Returns `true` when `run_skinny_*_single_pass` is eligible: strictly on Main Path decode /
