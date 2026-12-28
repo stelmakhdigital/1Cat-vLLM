@@ -272,6 +272,7 @@ impl PhaseBudgetConfig {
             // (~200ms coalescing window = ~12-15 DSpark5 rounds).
             Self {
                 coalesce_tokens: 4096,
+                immediate_tokens: 0,
                 coalesce_max_wait: Duration::from_millis(200),
                 max_burst_chunks: 2,
                 max_burst_time: Duration::from_millis(700),
