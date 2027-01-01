@@ -185,12 +185,12 @@ pub(super) fn maybe_load_cvec(
     let add = if plan.cvec_add_scale != 0.0 {
         upload(&file.add)?
     } else {
-        vec![None; num_blocks]
+        (0..num_blocks).map(|_| None).collect::<Vec<Option<DeviceBuffer>>>()
     };
     let project = if plan.cvec_project_scale != 0.0 {
         upload(&file.project)?
     } else {
-        vec![None; num_blocks]
+        (0..num_blocks).map(|_| None).collect::<Vec<Option<DeviceBuffer>>>()
     };
     Ok(Some(Arc::new(CvecRuntime {
         add,
