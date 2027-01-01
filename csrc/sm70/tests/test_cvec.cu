@@ -132,7 +132,7 @@ std::vector<double> cvec_reference(const std::vector<half>& input,
                                    int32_t mode, float scale) {
   std::vector<double> out(input.size());
   for (int32_t t = 0; t < num_tokens; ++t) {
-    const double s = (row_scales != nullptr) ? *row_scales[t] : scale;
+    const double s = (row_scales != nullptr) ? static_cast<double>((*row_scales)[t]) : scale;
     const size_t base = static_cast<size_t>(t) * hidden_size;
     if (mode == 0) {
       double dot = 0.0;
