@@ -7,9 +7,10 @@ use std::ptr;
 
 use anyhow::Result;
 use onecat_sys::ffi::{
-    OnecatDampGateDesc, OnecatHc1HopDesc, OnecatHcCombineDesc, OnecatHcNormDesc,
-    OnecatHcPack1HopDesc, OnecatHcPeerPool, OnecatHcPeerReduceDesc, OnecatHcPeerUpMixDesc,
-    OnecatMoeSigmoidTopkDesc, OnecatNgramDilatedConvDesc, OnecatNgramGateDesc, OnecatRmsNormDesc,
+    OnecatCvecDesc, OnecatDampGateDesc, OnecatHc1HopDesc, OnecatHcCombineDesc,
+    OnecatHcNormDesc, OnecatHcPack1HopDesc, OnecatHcPeerPool,
+    OnecatHcPeerReduceDesc, OnecatHcPeerUpMixDesc, OnecatMoeSigmoidTopkDesc,
+    OnecatNgramDilatedConvDesc, OnecatNgramGateDesc, OnecatRmsNormDesc,
     OnecatStatus, OnecatStream, OnecatWideResDesc,
 };
 use onecat_sys::{Comm, Session, check, ffi};
@@ -475,6 +476,15 @@ pub fn wide_res_write_read_rmsnorm_fp16(
     stream: OnecatStream,
 ) -> Result<()> {
     check(unsafe { ffi::onecat_wide_res_write_read_rmsnorm_fp16(desc, stream) })?;
+    Ok(())
+}
+
+#[inline]
+pub fn cvec_apply_fp16(desc: &OnecatCvecDesc, stream: OnecatStream) -> Result<()> {
+    if desc.scale == 0.0 || desc.direction.is_null() {
+        return Ok(());
+    }
+    check(unsafe { ffi::onecat_cvec_apply_fp16(desc, stream) })?;
     Ok(())
 }
 
