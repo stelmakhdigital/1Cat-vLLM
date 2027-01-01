@@ -104,7 +104,7 @@ impl ModelRunner for Mistral5Rank {
             d_embed_local_ids: None,
             allow_fused_1stage_ar: true,
             rows_max: DECODE_ROWS_MAX_TOKENS,
-            cvec: self.cvec.as_ref(),
+            cvec: self.cvec.as_deref(),
             cvec_step: self.current_cvec_step(),
         };
         let completed = ev.forward_backbone(
@@ -608,6 +608,7 @@ impl ModelRunner for Mistral5Rank {
         Ok(Some(Box::new(Mistral5PrefillLaneRunner::new(
             lane_sess,
             Arc::clone(&self.shared),
+            self.cvec.clone(),
             max_chunk_tokens,
             stream,
         )?)))

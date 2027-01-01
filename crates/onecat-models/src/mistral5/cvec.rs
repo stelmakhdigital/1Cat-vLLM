@@ -3,6 +3,8 @@
 // 1Cat-vLLM 2.3.0 — Mistral 5 cvec (activation steering) gate + device runtime.
 // Pure safe Rust (zero unsafe, zero production unwrap/expect).
 
+use std::sync::Arc;
+
 use anyhow::{Context, Result, ensure};
 use onecat_ops::mem as ops_mem;
 use onecat_ops::{DeviceBuffer, DeviceMutPtr, DevicePtr, OnecatStream, Session};
@@ -124,7 +126,7 @@ pub(super) fn maybe_load_cvec(
     expected_hidden: usize,
     num_blocks: usize,
     stream: OnecatStream,
-) -> Result<Option<CvecRuntime>> {
+) -> Result<Option<Arc<CvecRuntime>>> {
     let Some(path) = plan.cvec_path.clone() else {
         return Ok(None);
     };
@@ -190,7 +192,7 @@ pub(super) fn maybe_load_cvec(
     } else {
         vec![None; num_blocks]
     };
-    Ok(Some(CvecRuntime {
+    Ok(Some(Arc::new(CvecRuntime {
         add,
         project,
         layers_first,
@@ -198,7 +200,7 @@ pub(super) fn maybe_load_cvec(
         hidden_size: expected_hidden,
         add_scale: plan.cvec_add_scale,
         project_scale: plan.cvec_project_scale,
-    }))
+    })))
 }
 
 #[cfg(test)]

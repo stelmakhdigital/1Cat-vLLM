@@ -20,6 +20,7 @@ use crate::{PrefillLaneChunkInput, PrefillLaneRunner};
 
 use super::buffers::alloc_mistral5_scratch;
 use super::mtp::MtpStepArgs;
+use super::cvec::{CvecRuntime, CvecStep};
 use super::types::{Mistral5ExecView, Mistral5Scratch, Mistral5Shared};
 
 struct Mistral5LaneMtpScratch {
@@ -53,12 +54,14 @@ pub(super) struct Mistral5PrefillLaneRunner {
     d_gdn_state_slots: DeviceBuffer,
     h_gdn_state_slots: Vec<i32>,
     max_chunk_tokens: usize,
+    cvec: Option<Arc<CvecRuntime>>,
 }
 
 impl Mistral5PrefillLaneRunner {
     pub(super) fn new(
         lane_sess: &Session,
         shared: Arc<Mistral5Shared>,
+        cvec: Option<Arc<CvecRuntime>>,
         max_chunk_tokens: usize,
         stream: OnecatStream,
     ) -> Result<Self> {
@@ -113,6 +116,7 @@ impl Mistral5PrefillLaneRunner {
             d_gdn_state_slots,
             h_gdn_state_slots: vec![phys_dummy_gdn; max_lane_seqs],
             max_chunk_tokens,
+            cvec,
         })
     }
 
@@ -127,8 +131,11 @@ impl Mistral5PrefillLaneRunner {
             d_embed_local_ids: self.d_embed_local_ids.as_ref(),
             allow_fused_1stage_ar: false,
             rows_max: DECODE_ROWS_MAX_TOKENS,
-            cvec: None,
-            cvec_step: None,
+            cvec: self.cvec.as_deref(),
+            cvec_step: self
+                .cvec
+                .as_ref()
+                .map(|rt| CvecStep { add_scale: 0.0, project_scale: rt.project_scale }),
         }
     }
 }

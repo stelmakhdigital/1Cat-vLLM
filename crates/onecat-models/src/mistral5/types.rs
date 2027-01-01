@@ -731,7 +731,7 @@ pub struct Mistral5Rank {
     pub(super) warmup_floor_bytes: usize,
     pub(super) vision: super::vision::Mistral5VisionState,
     pub(super) cvec_gate: CvecGate,
-    pub(super) cvec: Option<CvecRuntime>,
+    pub(super) cvec: Option<Arc<CvecRuntime>>,
 }
 
 impl Mistral5Rank {
@@ -754,7 +754,7 @@ impl Mistral5Rank {
             d_embed_local_ids: None,
             allow_fused_1stage_ar: true,
             rows_max: DECODE_ROWS_MAX_TOKENS,
-            cvec: self.cvec.as_ref(),
+            cvec: self.cvec.as_deref(),
             cvec_step: self.current_cvec_step(),
         }
     }
