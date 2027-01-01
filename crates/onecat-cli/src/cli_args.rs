@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Copyright (c) 2025-2026 1CatAI and contributors
 // 1Cat-vLLM 2.0.0 — Clap CLI Argument Definitions (`onecat` subcommands).
+// onecat-loc-exempt: Commands::Serve gains cvec flags (--cvec, scales, layers, start)
 
 use std::path::PathBuf;
 

@@ -12,8 +12,8 @@ use serde_json::json;
 
 use crate::QsaIndexMode;
 use crate::{
-    DEFAULT_AUTO_MAX_CONCURRENCY, EngineConfig, KvCodecKind, ModelConfig, SM70ExecutionPlan,
-    format_tight_capacity_warning,
+    CvecConfig, DEFAULT_AUTO_MAX_CONCURRENCY, EngineConfig, KvCodecKind, ModelConfig,
+    SM70ExecutionPlan, format_tight_capacity_warning,
 };
 
 const GIB: u64 = 1024 * 1024 * 1024;
@@ -583,7 +583,7 @@ fn qwen4_budget_syncs_tq4_nc_dflash2_int8_and_sliding_ring() {
         ..Default::default()
     };
     let plan_nv =
-        SM70ExecutionPlan::resolve_with_scheduler_config(&cfg_nv, &hw_nv, &model, true, lane_on)
+        SM70ExecutionPlan::resolve_with_scheduler_config(&cfg_nv, &hw_nv, &model, true, lane_on, CvecConfig::default())
             .unwrap();
     assert!(plan_nv.prefill_lane.enabled);
     assert_eq!(plan_nv.vram.kv_block_bytes, 79_872);
@@ -686,7 +686,7 @@ fn compact_lane_reclaims_kv_without_changing_main_chunk_or_topology() {
             compact_prefill_lane,
             ..Default::default()
         };
-        SM70ExecutionPlan::resolve_with_scheduler_config(&cfg, hw, &model, true, scheduler).unwrap()
+        SM70ExecutionPlan::resolve_with_scheduler_config(&cfg, hw, &model, true, scheduler, CvecConfig::default()).unwrap()
     };
     let base = resolve(&hw, false);
     let compact = resolve(&hw, true);
@@ -745,7 +745,7 @@ fn sharded_index_frees_kv_blocks_and_never_shares_host_copies() {
             qsa_index,
             ..Default::default()
         };
-        SM70ExecutionPlan::resolve_with_scheduler_config(&cfg, &hw, &model, dcp, scheduler)
+        SM70ExecutionPlan::resolve_with_scheduler_config(&cfg, &hw, &model, dcp, scheduler, CvecConfig::default())
     };
     let [full, fp16, int8] = [
         QsaIndexMode::ReplicatedFp16,
@@ -793,7 +793,7 @@ fn sharded_index_needs_a_qsa_model() {
         qsa_index: QsaIndexMode::ShardedFp16,
         ..Default::default()
     };
-    let err = SM70ExecutionPlan::resolve_with_scheduler_config(&cfg, &hw, &model, true, sched)
+    let err = SM70ExecutionPlan::resolve_with_scheduler_config(&cfg, &hw, &model, true, sched, CvecConfig::default())
         .unwrap_err()
         .to_string();
     assert!(err.contains("QSA indexer"), "{err}");

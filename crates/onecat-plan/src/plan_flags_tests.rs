@@ -6,7 +6,7 @@ use onecat_ops::DeviceInfo;
 use serde_json::json;
 
 use super::SM70ExecutionPlan;
-use crate::{EngineConfig, KvCodecKind, ModelConfig};
+use crate::{CvecConfig, EngineConfig, KvCodecKind, ModelConfig};
 
 const GIB: u64 = 1024 * 1024 * 1024;
 
@@ -570,7 +570,7 @@ fn sharded_qsa_needs_the_sm70_scorer_on_every_rank() {
             qsa_index,
             ..Default::default()
         };
-        SM70ExecutionPlan::resolve_with_scheduler_config(&cfg, devices, &model, true, policy)
+        SM70ExecutionPlan::resolve_with_scheduler_config(&cfg, devices, &model, true, policy, CvecConfig::default())
     };
     use crate::QsaIndexMode::{ReplicatedFp16, ShardedFp16, ShardedInt8};
     plan(&hw, ShardedFp16).unwrap();
