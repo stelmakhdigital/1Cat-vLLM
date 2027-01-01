@@ -23,7 +23,7 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use clap::Parser;
 use onecat_engine::OnecatEngine;
-use onecat_plan::{DEFAULT_TP_WIDTH, EngineConfig, KvCodecKind, SM70ExecutionPlan};
+use onecat_plan::{CvecConfig, DEFAULT_TP_WIDTH, EngineConfig, KvCodecKind, SM70ExecutionPlan};
 use onecat_weights::RebalanceStageRequest;
 use tracing_subscriber::EnvFilter;
 
@@ -252,7 +252,7 @@ async fn main() -> Result<()> {
             };
             let hw = SM70ExecutionPlan::probe_devices(&cfg)?;
             let plan =
-                resolve_preflight_plan_with_scheduler(&pre, cfg, mtp_steps, &hw, sched_policy)?;
+                resolve_preflight_plan_with_scheduler(&pre, cfg, mtp_steps, &hw, sched_policy, CvecConfig::default())?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&plan)?);
             } else {
@@ -343,7 +343,7 @@ async fn main() -> Result<()> {
                     ..defaults.clone()
                 };
                 let hw = SM70ExecutionPlan::probe_devices(&pre_cfg)?;
-                resolve_preflight_plan_with_scheduler(&pre, pre_cfg, mtp_steps, &hw, sched_policy)?;
+                resolve_preflight_plan_with_scheduler(&pre, pre_cfg, mtp_steps, &hw, sched_policy, CvecConfig::default())?;
             }
             let (effective_model_dir, resolved_pack, effective_served_name) =
                 resolve_model_and_pack(
@@ -436,6 +436,11 @@ async fn main() -> Result<()> {
             hicache_gb,
             no_spec_dynamic,
             no_prefix_cache,
+            cvec,
+            cvec_add_scale,
+            cvec_project_scale,
+            cvec_layers,
+            cvec_start,
             no_cudagraph,
             no_repack_qpn2,
             no_strict,
@@ -461,6 +466,18 @@ async fn main() -> Result<()> {
                 .transpose()?;
             let sched_policy = scheduler.into_policy_config_with_hicache(hicache_gb)?;
             let hicache_gb = hicache_gb.unwrap_or(0.0);
+            let mut cvec_config = CvecConfig {
+                path: cvec,
+                add_scale: cvec_add_scale,
+                project_scale: cvec_project_scale,
+                start: cvec_start,
+                ..CvecConfig::default()
+            };
+            if let Some(spec) = cvec_layers.as_deref() {
+                let (first, last) = onecat_plan::parse_layers(spec)?;
+                cvec_config.layers_first = first;
+                cvec_config.layers_last = last;
+            }
             let default_chat_template_kwargs = default_chat_template_kwargs
                 .as_deref()
                 .map(cli_args::parse_default_chat_template_kwargs)
@@ -509,7 +526,7 @@ async fn main() -> Result<()> {
                     ..defaults.clone()
                 };
                 let hw = SM70ExecutionPlan::probe_devices(&pre_cfg)?;
-                resolve_preflight_plan_with_scheduler(&pre, pre_cfg, mtp_steps, &hw, sched_policy)?;
+                resolve_preflight_plan_with_scheduler(&pre, pre_cfg, mtp_steps, &hw, sched_policy, cvec_config.clone())?;
             }
             let (effective_model_dir, resolved_pack, effective_served_name) =
                 resolve_model_and_pack(
@@ -566,9 +583,10 @@ async fn main() -> Result<()> {
                 allowed_local_media_path,
                 allow_private_media_urls,
             );
-            let engine = Arc::new(OnecatEngine::start_with_scheduler_config(
+            let engine = Arc::new(OnecatEngine::start_with_scheduler_and_cvec_config(
                 cfg,
                 sched_policy,
+                cvec_config,
             )?);
             for (lora_name, lora_path) in &startup_loras {
                 let info = engine.load_lora_adapter(lora_name, lora_path)?;
