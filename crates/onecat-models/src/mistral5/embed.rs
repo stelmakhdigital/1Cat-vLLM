@@ -32,6 +32,8 @@ impl Mistral5Rank {
             d_embed_local_ids: None,
             allow_fused_1stage_ar: true,
             rows_max: DECODE_ROWS_MAX_TOKENS,
+            cvec: None,
+            cvec_step: None,
         };
         ev.forward_backbone(sess, comm, dims, None, Some(&mut self.vision), None, stream)?;
         let hidden = read_fp16_hidden_f32(

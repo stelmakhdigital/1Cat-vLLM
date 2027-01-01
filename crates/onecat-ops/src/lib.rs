@@ -64,7 +64,7 @@ pub use onecat_sys::ffi::ONECAT_QSA_RING_SLOT_BYTES;
 pub use onecat_sys::ffi::{
     ONECAT_NCCL_ID_BYTES, ONECAT_NVFP4_SCALES_FP8, ONECAT_NVFP4_SCALES_S6_PLANES,
     OnecatAttnResStackDesc, OnecatAudioConv1dDesc, OnecatAudioConvTranspose1dDesc,
-    OnecatBoundedLmHeadDesc, OnecatC2PoolNormDesc, OnecatCommMoeRouteSumRmsNormDesc,
+    OnecatBoundedLmHeadDesc, OnecatC2PoolNormDesc, OnecatCvecDesc, OnecatCommMoeRouteSumRmsNormDesc,
     OnecatCommPushRmsNormF32Desc, OnecatCommQkvRecvSplitRmsNormDesc, OnecatCommRmsNormDesc,
     OnecatCommSandwichNormDesc, OnecatCommSegmentRmsDesc, OnecatCommTransport,
     OnecatCommWideResDesc, OnecatConcat5WayDesc, OnecatDampGateDesc, OnecatDcpLseCombineDesc,

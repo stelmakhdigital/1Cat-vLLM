@@ -127,6 +127,8 @@ impl Mistral5PrefillLaneRunner {
             d_embed_local_ids: self.d_embed_local_ids.as_ref(),
             allow_fused_1stage_ar: false,
             rows_max: DECODE_ROWS_MAX_TOKENS,
+            cvec: None,
+            cvec_step: None,
         }
     }
 }
