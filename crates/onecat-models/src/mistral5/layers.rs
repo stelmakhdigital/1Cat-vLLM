@@ -11,7 +11,7 @@ use onecat_ops::linear as ops_linear;
 use onecat_ops::norm_hc as ops_norm;
 use onecat_ops::ssm as ops_ssm;
 use onecat_ops::{
-    Comm, DeviceBuffer, DeviceMutPtr, DevicePtr, OnecatCommWideResDesc, OnecatDtype,
+    Comm, DeviceBuffer, DeviceMutPtr, DevicePtr, OnecatCommWideResDesc, OnecatCvecDesc, OnecatDtype,
     OnecatGdpStepDesc, OnecatGemmFp16Desc, OnecatRmsNormDesc, OnecatStream, OnecatWideResDesc,
     Session,
 };
@@ -272,6 +272,57 @@ impl Mistral5ExecView<'_> {
         self.wide_res_step(Some(write_conn), update, reads, num_tokens, stream)
     }
 
+    /// Steers the `next_reads.o1` read output of block `b_idx`: `project`
+    /// always, `add` only for pure-decode shape (`num_tokens == num_seqs`).
+    /// No-op outside the steered range or when no cvec step is set.
+    fn apply_cvec(
+        &self,
+        reads: &WideReadPair,
+        b_idx: usize,
+        num_seqs: i32,
+        num_tokens: i32,
+        stream: OnecatStream,
+    ) -> Result<()> {
+        let Some(rt) = self.cvec else { return Ok(()); };
+        let Some(step) = self.cvec_step else { return Ok(()); };
+        if !rt.in_range(b_idx) || reads.o1.is_null() {
+            return Ok(());
+        }
+        let h = self.shared.ctx.hidden_size;
+        if step.project_scale != 0.0
+            && let Some(dir) = rt.project_dir(b_idx)
+        {
+            let desc = OnecatCvecDesc {
+                input: reads.o1.as_mut_ptr(),
+                direction: dir.as_typed_ptr::<f32>(),
+                row_scales: std::ptr::null(),
+                num_tokens,
+                hidden_size: h,
+                mode: 0,
+                scale: step.project_scale,
+                ..Default::default()
+            };
+            ops_norm::cvec_apply_fp16(&desc, stream)?;
+        }
+        if num_tokens == num_seqs
+            && step.add_scale != 0.0
+            && let Some(dir) = rt.add_dir(b_idx)
+        {
+            let desc = OnecatCvecDesc {
+                input: reads.o1.as_mut_ptr(),
+                direction: dir.as_typed_ptr::<f32>(),
+                row_scales: std::ptr::null(),
+                num_tokens,
+                hidden_size: h,
+                mode: 1,
+                scale: step.add_scale,
+                ..Default::default()
+            };
+            ops_norm::cvec_apply_fp16(&desc, stream)?;
+        }
+        Ok(())
+    }
+
     /// Runs the 40-block Mistral 5 backbone and writes final normalized hidden states
     /// `[dims.num_tokens, hidden_size]` FP16 into `self.scratch.d_hidden`.
     #[allow(clippy::too_many_arguments)]
@@ -416,6 +467,7 @@ impl Mistral5ExecView<'_> {
                     fuse_ar_prefill,
                     stream,
                 )?;
+                self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
             } else {
                 let ffn_conn = block
                     .ffn_conn
@@ -469,6 +521,7 @@ impl Mistral5ExecView<'_> {
                     fuse_ar_prefill,
                     stream,
                 )?;
+                self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
             }
             pacer.after_layer(b_idx, stream)?;
         }

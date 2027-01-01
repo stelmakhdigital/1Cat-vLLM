@@ -4,6 +4,7 @@
 // Pure safe Rust (zero unsafe, zero production unwrap/expect).
 
 mod buffers;
+mod cvec;
 mod decode_rows;
 mod dsa;
 mod embed;
@@ -35,6 +36,7 @@ use tracing::info;
 use crate::blocks::{ModelContext, SpecGpuTimer, SplitSavePlan};
 
 use buffers::MIB;
+use cvec::{CvecGate, maybe_load_cvec};
 pub use types::{Mistral5BlockSpec, Mistral5Rank, build_mistral5_blocks};
 use types::{Mistral5Shared, Mistral5Weights};
 use vision::Mistral5VisionState;
@@ -321,6 +323,14 @@ impl Mistral5Rank {
         );
 
         let trellis_experts = weights.has_trellis_experts();
+        let cvec = maybe_load_cvec(
+            sess,
+            plan,
+            model_cfg.hidden_size,
+            weights.blocks.len(),
+            stream,
+        )?;
+        let cvec_gate = CvecGate::new(plan.cvec_add_scale, plan.cvec_start);
         let shared = Arc::new(Mistral5Shared {
             ctx,
             weights,
@@ -378,6 +388,8 @@ impl Mistral5Rank {
             pre_kv_free_bytes: alloc.pre_kv_free_bytes,
             warmup_floor_bytes: alloc.warmup_floor_bytes,
             vision,
+            cvec_gate,
+            cvec,
         })
     }
 
