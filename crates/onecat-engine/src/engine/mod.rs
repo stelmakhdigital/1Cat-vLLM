@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Copyright (c) 2025-2026 1CatAI and contributors
+// onecat-loc-exempt: start_with_scheduler_and_cvec_config entry for cvec plan plumbing
 // 1Cat-vLLM 2.0.0 — Single-Process Multi-Thread TP1/TP2/TP4 Engine with Fixed-Bucket CUDA Graphs
 // and Full MTP k=1..4 Speculative Decoding.
 
@@ -37,7 +38,7 @@ use anyhow::{Context, Result, bail};
 use onecat_models::PoolingStrategy;
 use onecat_ops::{Comm, Session, SmPartition, query_backend_info, verify_abi_version};
 use onecat_plan::{
-    BackendCapabilities, EngineConfig, ModelConfig, PdRole, SM70ExecutionPlan,
+    BackendCapabilities, CvecConfig, EngineConfig, ModelConfig, PdRole, SM70ExecutionPlan,
     SchedulerPolicyConfig, SpecAccelPolicy,
 };
 use tokio::sync::mpsc as tokio_mpsc;
@@ -104,6 +105,15 @@ impl OnecatEngine {
         config: EngineConfig,
         scheduler_policy: SchedulerPolicyConfig,
     ) -> Result<Self> {
+        Self::start_with_scheduler_and_cvec_config(config, scheduler_policy, CvecConfig::default())
+    }
+
+    /// Boots the engine with an explicit scheduler policy and activation-steering (`cvec`) config.
+    pub fn start_with_scheduler_and_cvec_config(
+        config: EngineConfig,
+        scheduler_policy: SchedulerPolicyConfig,
+        cvec: CvecConfig,
+    ) -> Result<Self> {
         let t_total = Instant::now();
         let t_boot = Instant::now();
 
@@ -119,6 +129,7 @@ impl OnecatEngine {
             &model_cfg,
             model_cfg.dcp_enabled,
             scheduler_policy,
+            cvec,
         )?;
         if plan.hicache_cpu_gb > 0.0
             && let Some(avail_ram) = onecat_ops::host::available_host_ram_bytes()

@@ -11,6 +11,7 @@ use onecat_weights::WeightArena;
 
 use onecat_plan::ModelConfig;
 
+use super::cvec::{CvecGate, CvecRuntime, CvecStep};
 use super::decode_rows::DECODE_ROWS_MAX_TOKENS;
 use crate::blocks::{
     HybridGdnPool, LmHeadWeight, ModelContext, SampledDraft, SpecGpuTimer, StepDeviceStaging,
@@ -684,6 +685,8 @@ pub(super) struct Mistral5ExecView<'a> {
     pub(super) allow_fused_1stage_ar: bool,
     /// Most tokens whose FP16 GEMMs take `blocks::decode_rows` in this pass.
     pub(super) rows_max: i32,
+    pub(super) cvec: Option<&'a CvecRuntime>,
+    pub(super) cvec_step: Option<CvecStep>,
 }
 
 /// All rank-local runtime buffers, state pools, KV caches, and optional MTP3 state for Mistral 5.
@@ -727,9 +730,19 @@ pub struct Mistral5Rank {
     pub(super) pre_kv_free_bytes: usize,
     pub(super) warmup_floor_bytes: usize,
     pub(super) vision: super::vision::Mistral5VisionState,
+    pub(super) cvec_gate: CvecGate,
+    pub(super) cvec: Option<Arc<CvecRuntime>>,
 }
 
 impl Mistral5Rank {
+    #[inline]
+    pub(super) fn current_cvec_step(&self) -> Option<CvecStep> {
+        self.cvec.as_ref().map(|rt| CvecStep {
+            add_scale: self.cvec_gate.current_add_scale,
+            project_scale: rt.project_scale,
+        })
+    }
+
     #[inline]
     pub(super) fn exec_view(&self) -> Mistral5ExecView<'_> {
         Mistral5ExecView {
@@ -741,6 +754,8 @@ impl Mistral5Rank {
             d_embed_local_ids: None,
             allow_fused_1stage_ar: true,
             rows_max: DECODE_ROWS_MAX_TOKENS,
+            cvec: self.cvec.as_deref(),
+            cvec_step: self.current_cvec_step(),
         }
     }
 }

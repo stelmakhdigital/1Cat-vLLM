@@ -67,7 +67,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use onecat_ops::host::{CpuDmaLatencyGuard, set_tcp_busy_poll};
 use onecat_ops::{ONECAT_NCCL_ID_BYTES, verify_abi_version};
-use onecat_plan::{EngineConfig, ModelConfig, SM70ExecutionPlan};
+use onecat_plan::{CvecConfig, EngineConfig, ModelConfig, SM70ExecutionPlan};
 use tracing::{error, info, warn};
 
 pub(crate) use self::coordinator::{PpClusterGeometry, PpCoordinator};
@@ -124,6 +124,7 @@ pub fn run_pp_worker_with_scheduler_config(
         &model_cfg,
         model_cfg.dcp_enabled,
         scheduler_policy,
+        CvecConfig::default(),
     )?;
     plan.print_manifest();
     let _dma_latency_guard = CpuDmaLatencyGuard::acquire_zero_latency();

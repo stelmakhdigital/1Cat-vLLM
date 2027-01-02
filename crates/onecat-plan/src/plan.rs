@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 1CatAI and contributors
 // 1Cat-vLLM 2.0.0 — Pure deterministic SM70ExecutionPlan resolver.
 
+use std::path::PathBuf;
+
 use anyhow::{Result, bail};
 use onecat_ops::DeviceInfo;
 use serde::{Deserialize, Serialize};
@@ -11,6 +13,7 @@ use crate::accel::{
     AccelerationProfile, AccelerationRegistry, SpecAccelPolicy, spec_dynamic_active,
 };
 use crate::config::{EngineConfig, KvCodecKind};
+use crate::cvec_config::CvecConfig;
 use crate::device_probe::measured_free_vram;
 use crate::host_kv_budget::{HostKvPlan, resolve_host_kv_plan};
 use crate::lane::PrefillLanePlan;
@@ -84,6 +87,16 @@ pub struct SM70ExecutionPlan {
     pub scheduler: SchedulerPolicyConfig,
     #[serde(default)]
     pub loop_blend: LoopBlendSelection,
+    pub cvec_path: Option<PathBuf>,
+    #[serde(default)]
+    pub cvec_add_scale: f32,
+    #[serde(default)]
+    pub cvec_project_scale: f32,
+    #[serde(default)]
+    pub cvec_layers_first: usize,
+    pub cvec_layers_last: Option<usize>,
+    #[serde(default)]
+    pub cvec_start: usize,
 }
 
 impl SM70ExecutionPlan {
@@ -173,6 +186,7 @@ impl SM70ExecutionPlan {
             model_cfg,
             enable_dcp,
             SchedulerPolicyConfig::default(),
+            CvecConfig::default(),
         )
     }
 
@@ -183,8 +197,18 @@ impl SM70ExecutionPlan {
         model_cfg: &ModelConfig,
         enable_dcp: bool,
         scheduler: SchedulerPolicyConfig,
+        cvec: CvecConfig,
     ) -> Result<Self> {
         scheduler.validate_for_stages(config.pp_size())?;
+        // Active steering mutates hidden states, so cached prefixes would replay unsteered activations.
+        let mut enable_prefix_cache = config.enable_prefix_cache;
+        if cvec.is_active() {
+            enable_prefix_cache = false;
+            warn!(
+                cvec_path = ?cvec.path, add_scale = cvec.add_scale, project_scale = cvec.project_scale,
+                "cvec steering active: prefix cache disabled"
+            );
+        }
         // Fixed before any capacity decision so every KV backend gets the same positions.
         let qwen4_rope = model_cfg.resolve_qwen4_rope(config.max_context)?;
         if config.pp_size() > 1 && !model_cfg.family.supports_pipeline_parallel() {
@@ -605,7 +629,7 @@ impl SM70ExecutionPlan {
         let host_kv = resolve_host_kv_plan(
             model_cfg,
             hicache_cpu_gb,
-            config.enable_prefix_cache,
+            enable_prefix_cache,
             kv_codec,
             config.block_size,
             config.tp_size(),
@@ -647,7 +671,7 @@ impl SM70ExecutionPlan {
             state_kind,
             model_cfg.family.supports_l2_state_offload(),
             model_cfg.family.supports_l2_hicache() && !host_kv.active_sparse_enabled(),
-            config.enable_prefix_cache,
+            enable_prefix_cache,
             host_slot_bytes,
             config.tp_size(),
             explicit_state_host_bytes,
@@ -658,7 +682,7 @@ impl SM70ExecutionPlan {
             kind: state_kind,
             gpu_bytes_per_slot: gpu_slot_bytes,
             host_bytes_per_slot: host_slot_bytes,
-            l1_gpu_slots: if state_kind.has_prefix_state() && config.enable_prefix_cache {
+            l1_gpu_slots: if state_kind.has_prefix_state() && enable_prefix_cache {
                 budget.prefix_gdn_slots_est
             } else {
                 0
@@ -702,7 +726,7 @@ impl SM70ExecutionPlan {
         };
         if let Some(msg) = format_tight_capacity_warning(
             model_cfg.num_gdn_layers() > 0,
-            config.enable_prefix_cache,
+            enable_prefix_cache,
             !budget.auto_concurrency,
             resolved_max_concurrency,
             config.max_context,
@@ -735,7 +759,7 @@ impl SM70ExecutionPlan {
             max_concurrency: resolved_max_concurrency,
             prefill_chunk: resolved_prefill_chunk,
             enable_cudagraph: config.enable_cudagraph,
-            enable_prefix_cache: config.enable_prefix_cache,
+            enable_prefix_cache,
             gpu_memory_util: config.gpu_memory_util,
             hicache_cpu_gb,
             spec_dynamic,
@@ -749,6 +773,12 @@ impl SM70ExecutionPlan {
             prefix_state,
             scheduler,
             loop_blend: LoopBlendSelection::Auto,
+            cvec_path: cvec.path,
+            cvec_add_scale: cvec.add_scale,
+            cvec_project_scale: cvec.project_scale,
+            cvec_layers_first: cvec.layers_first,
+            cvec_layers_last: cvec.layers_last,
+            cvec_start: cvec.start,
         })
     }
 }

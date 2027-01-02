@@ -6254,6 +6254,32 @@ impl Default for OnecatWideResDesc {
 
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
+pub struct OnecatCvecDesc {
+    pub input: *mut c_void,
+    pub direction: *const f32,
+    pub row_scales: *const f32,
+    pub num_tokens: i32,
+    pub hidden_size: i32,
+    pub mode: i32,
+    pub scale: f32,
+}
+
+impl Default for OnecatCvecDesc {
+    fn default() -> Self {
+        Self {
+            input: std::ptr::null_mut(),
+            direction: std::ptr::null(),
+            row_scales: std::ptr::null(),
+            num_tokens: 0,
+            hidden_size: 0,
+            mode: 0,
+            scale: 0.0,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
 pub struct OnecatMoeSigmoidTopkDesc {
     pub hidden_fp16: *const c_void,
     pub gate_weight_fp16: *const c_void,
@@ -8427,6 +8453,10 @@ crate::onecat_ffi_dispatch! {
     ) -> OnecatStatus;
     pub fn onecat_wide_res_write_read_rmsnorm_fp16(
         desc: *const OnecatWideResDesc,
+        stream: OnecatStream,
+    ) -> OnecatStatus;
+    pub fn onecat_cvec_apply_fp16(
+        desc: *const OnecatCvecDesc,
         stream: OnecatStream,
     ) -> OnecatStatus;
     pub fn onecat_clamped_relu2_fp16(

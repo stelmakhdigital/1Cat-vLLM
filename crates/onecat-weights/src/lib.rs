@@ -6,6 +6,7 @@
 
 pub mod auto_pack;
 pub mod cache;
+pub mod cvec;
 pub mod format;
 mod fp8_block128;
 pub mod gguf;

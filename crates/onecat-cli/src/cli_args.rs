@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Copyright (c) 2025-2026 1CatAI and contributors
 // 1Cat-vLLM 2.0.0 — Clap CLI Argument Definitions (`onecat` subcommands).
+// onecat-loc-exempt: Commands::Serve gains cvec flags (--cvec, scales, layers, start)
 
 use std::path::PathBuf;
 
@@ -598,6 +599,21 @@ pub(crate) enum Commands {
         /// Turn the prefix cache off.
         #[arg(long)]
         no_prefix_cache: bool,
+        /// Activation-steering (cvec) `.safetensors` file for Mistral 5 refusal control (disables the prefix cache when a scale is non-zero).
+        #[arg(long)]
+        cvec: Option<PathBuf>,
+        /// `add` steering strength for `--cvec` (default 0.0 = disabled).
+        #[arg(long, default_value_t = 0.0)]
+        cvec_add_scale: f32,
+        /// `project` steering strength for `--cvec` (default 0.0 = disabled).
+        #[arg(long, default_value_t = 0.0)]
+        cvec_project_scale: f32,
+        /// Steered layer range for `--cvec` as `FIRST:LAST` (default: all layers).
+        #[arg(long)]
+        cvec_layers: Option<String>,
+        /// Reasoning-token offset before `add` steering activates for `--cvec` (default 512).
+        #[arg(long, default_value_t = 512)]
+        cvec_start: usize,
         #[arg(long)]
         no_cudagraph: bool,
         #[arg(long)]

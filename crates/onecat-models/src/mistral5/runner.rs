@@ -43,6 +43,15 @@ impl ModelRunner for Mistral5Rank {
             .gdn_pool
             .map_logical_slots_to_phys(&input.state_slots[..num_seqs])?;
         self.h_gdn_state_slots[..num_seqs].copy_from_slice(&phys_slots);
+        if self.cvec.is_some() {
+            if input.is_pure_decode {
+                for &token in &input.token_ids {
+                    self.cvec_gate.ingest_decode(token);
+                }
+            } else {
+                self.cvec_gate.ingest_prefill(&input.token_ids);
+            }
+        }
         self.step_io.upload_step(input, |s| s, stream)?;
         self.d_gdn_state_slots
             .copy_from_host_slice(&self.h_gdn_state_slots[..num_seqs], stream)?;
@@ -95,6 +104,8 @@ impl ModelRunner for Mistral5Rank {
             d_embed_local_ids: None,
             allow_fused_1stage_ar: true,
             rows_max: DECODE_ROWS_MAX_TOKENS,
+            cvec: self.cvec.as_deref(),
+            cvec_step: self.current_cvec_step(),
         };
         let completed = ev.forward_backbone(
             sess,
@@ -597,6 +608,7 @@ impl ModelRunner for Mistral5Rank {
         Ok(Some(Box::new(Mistral5PrefillLaneRunner::new(
             lane_sess,
             Arc::clone(&self.shared),
+            self.cvec.clone(),
             max_chunk_tokens,
             stream,
         )?)))

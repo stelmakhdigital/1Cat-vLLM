@@ -697,6 +697,23 @@ OnecatStatus onecat_norm_damp_gate_exit_fp16(const OnecatDampGateDesc* desc,
 OnecatStatus onecat_norm_f32_to_f16(const float* src_fp32, void* dst_fp16,
                                     int64_t numel, OnecatStream stream);
 
+// ---- Activation Steering (cvec) ----
+// mode 0 (project): r[i] -= s * dot(r, v) * v[i]
+// mode 1 (add):     r[i] += s * v[i]
+// s = row_scales[blockIdx.x] when row_scales != NULL, otherwise scale.
+typedef struct OnecatCvecDesc {
+  void* input;            // inout [num_tokens, hidden_size] FP16
+  const float* direction;   // [hidden_size] FP32
+  const float* row_scales;  // Optional [num_tokens] FP32 (NULL = uniform scale)
+  int32_t num_tokens;
+  int32_t hidden_size;
+  int32_t mode;  // 0 = project, 1 = add
+  float scale;
+} OnecatCvecDesc;
+
+OnecatStatus onecat_cvec_apply_fp16(const OnecatCvecDesc* desc,
+                                    OnecatStream stream);
+
 #ifdef __cplusplus
 }
 #endif

@@ -21,3 +21,5 @@ crates/onecat-engine/src/scheduler/commit.rs 1350 # Cohesive standard, Jump-Forw
 crates/onecat-engine/src/scheduler/lane.rs 1300 # Cohesive Mini-PD Prefill Lane admission, chunk slicing, checkpoint commit, and symmetric demotion
 crates/onecat-plan/src/vram_budget.rs 900 # Cohesive per-family pre-load VRAM and KV block budget (one branch per cache layout)
 crates/onecat-engine/src/engine/types.rs 850 # Cohesive engine telemetry/shared-state hub; Issue #2315 adds the small MFU counter snapshot surface
+crates/onecat-cli/src/cli_args.rs 850 # Commands::Serve gains cvec flags (--cvec, scales, layers, start)
+crates/onecat-engine/src/engine/mod.rs 850 # start_with_scheduler_and_cvec_config entry for cvec plan plumbing

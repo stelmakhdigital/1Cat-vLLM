@@ -7,6 +7,7 @@ pub mod backend;
 pub mod capabilities;
 mod capacity;
 pub mod config;
+pub mod cvec_config;
 mod device_probe;
 #[cfg(any(test, feature = "test-support"))]
 pub mod fixtures;
@@ -47,6 +48,7 @@ pub use backend::{
 pub use capabilities::ModelCapabilities;
 pub use capacity::VISION_WORKSPACE_HEADROOM_BYTES;
 pub use config::{EngineConfig, KvCodecKind};
+pub use cvec_config::{CvecConfig, parse_layers};
 pub use glm_loop_config::GlmLoopConfig;
 pub use host_kv_budget::{
     HostKvPlan, HostKvTierMode, compact_kv_page_bytes, kv_replica_group_size,

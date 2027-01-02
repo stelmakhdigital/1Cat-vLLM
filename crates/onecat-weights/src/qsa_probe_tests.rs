@@ -8,7 +8,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use onecat_ops::DeviceInfo;
 use onecat_plan::{
-    EngineConfig, HostKvTierMode, QsaIndexMode, SM70ExecutionPlan, SchedulerPolicyConfig,
+    CvecConfig, EngineConfig, HostKvTierMode, QsaIndexMode, SM70ExecutionPlan,
+    SchedulerPolicyConfig,
 };
 use serde_json::{Value, json};
 
@@ -254,7 +255,9 @@ fn planned(cfg: &ModelConfig, pack: &Path, mode: QsaIndexMode) -> Result<(u64, H
         ..Default::default()
     };
     let plan =
-        SM70ExecutionPlan::resolve_with_scheduler_config(&engine, &hw, cfg, true, scheduler)?;
+        SM70ExecutionPlan::resolve_with_scheduler_config(
+            &engine, &hw, cfg, true, scheduler, CvecConfig::default(),
+        )?;
     Ok((plan.vram.kv_block_bytes, plan.host_kv.mode))
 }
 
