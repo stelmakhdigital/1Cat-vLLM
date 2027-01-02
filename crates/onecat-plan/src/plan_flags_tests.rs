@@ -6,7 +6,7 @@ use onecat_ops::DeviceInfo;
 use serde_json::json;
 
 use super::SM70ExecutionPlan;
-use crate::{CvecConfig, EngineConfig, KvCodecKind, ModelConfig, RefusalConfig};
+use crate::{CvecConfig, EngineConfig, KvCodecKind, LoopConfig, ModelConfig, RefusalConfig};
 
 const GIB: u64 = 1024 * 1024 * 1024;
 

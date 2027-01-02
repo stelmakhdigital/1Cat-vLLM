@@ -132,7 +132,8 @@ mod tests {
         assert_eq!(sched.core_start, 10);
         assert_eq!(sched.core_end, 10);
         assert_eq!(sched.visits.len(), 10);
-        assert!(sched.is_identity());
+        // Empty core: every visit is prelude with pass 0, despite num_passes=2.
+        assert!(sched.visits.iter().enumerate().all(|(idx, &(b, p))| b == idx && p == 0));
 
         let sched = LoopSchedule::build(40, 30, 14, 1);
         assert_eq!(sched.core_start, 30);

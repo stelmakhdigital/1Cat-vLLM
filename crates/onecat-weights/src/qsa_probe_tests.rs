@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use onecat_ops::DeviceInfo;
 use onecat_plan::{
-    CvecConfig, EngineConfig, HostKvTierMode, QsaIndexMode, RefusalConfig, SM70ExecutionPlan,
+    CvecConfig, EngineConfig, HostKvTierMode, LoopConfig, QsaIndexMode, RefusalConfig, SM70ExecutionPlan,
     SchedulerPolicyConfig,
 };
 use serde_json::{Value, json};

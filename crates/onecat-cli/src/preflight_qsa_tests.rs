@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use onecat_plan::{CvecConfig, QsaIndexMode, RefusalConfig};
+use onecat_plan::{CvecConfig, LoopConfig, QsaIndexMode, RefusalConfig};
 use serde_json::json;
 
 use super::tests::{TmpGuard, full_mesh_v100s, write_dummy_1cw, write_min_st};
