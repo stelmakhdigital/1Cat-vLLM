@@ -714,6 +714,55 @@ typedef struct OnecatCvecDesc {
 OnecatStatus onecat_cvec_apply_fp16(const OnecatCvecDesc* desc,
                                     OnecatStream stream);
 
+// ---- Looped-Mistral5 Entry / Mixer (P2, hc=3, rank=128, eps=1e-5) ----
+// Entry write: u[t,s] = rmsnorm(h[t], norm_s[s]);
+//              ws[t,s,:] = gate[s] * (u[t,s] @ a^T). Zero `a` => zero ws.
+typedef struct OnecatLoopEntryWriteDesc {
+  void* hidden;         // [T,H] FP16 in
+  const void* a;        // [rank,H] FP32
+  const void* norm_s;   // [hc,H] FP32
+  const float* gate;    // [hc] FP32
+  void* workspace;      // [T,hc,rank] FP32 out
+  int32_t num_tokens;
+  int32_t hidden_size;
+  int32_t hc;
+  int32_t rank;
+} OnecatLoopEntryWriteDesc;
+
+OnecatStatus onecat_loop_entry_write_fp16(const OnecatLoopEntryWriteDesc* desc,
+                                          OnecatStream stream);
+
+// Entry read: v[t] = mean_s(ws[t,s,:] @ b^T);
+//             h_out[t] = h[t] + v[t] * (rms(h[t]) / rms(v[t]))
+//             (rms(v[t]) == 0 => h unchanged, bit-identical).
+typedef struct OnecatLoopEntryReadDesc {
+  void* hidden;         // inout [T,H] FP16
+  const void* b;        // [H,rank] FP32
+  const void* workspace;  // [T,hc,rank] FP32
+  int32_t num_tokens;
+  int32_t hidden_size;
+  int32_t hc;
+  int32_t rank;
+} OnecatLoopEntryReadDesc;
+
+OnecatStatus onecat_loop_entry_read_fp16(const OnecatLoopEntryReadDesc* desc,
+                                         OnecatStream stream);
+
+// Mixer: u = rmsnorm(h) (unweighted); delta = (u @ a^T) @ b^T;
+//        h_out = h + delta * (rms(h) / rms(delta))
+//        (rms(delta) == 0 => h unchanged, bit-identical). rank <= 256.
+typedef struct OnecatLoopMixerDesc {
+  void* hidden;         // inout [T,H] FP16
+  const void* a;        // [rank,H] FP32
+  const void* b;        // [H,rank] FP32
+  int32_t num_tokens;
+  int32_t hidden_size;
+  int32_t rank;
+} OnecatLoopMixerDesc;
+
+OnecatStatus onecat_loop_mixer_fp16(const OnecatLoopMixerDesc* desc,
+                                    OnecatStream stream);
+
 #ifdef __cplusplus
 }
 #endif
