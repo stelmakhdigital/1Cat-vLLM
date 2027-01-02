@@ -139,12 +139,15 @@ fn parse_layers(spec: &str) -> Result<(usize, usize)> {
 /// FNV-1a-64 value is what matters.
 fn parse_digest(text: &str) -> Result<u64> {
     let trimmed = text.trim();
-    let digits = trimmed
-        .strip_prefix("0x")
-        .or_else(|| trimmed.strip_prefix("0X"));
-    match digits {
+    let hex = trimmed.strip_prefix("0x").or_else(|| trimmed.strip_prefix("0X"));
+    match hex {
         Some(hex) => u64::from_str_radix(hex, 16)
             .with_context(|| format!("invalid hex cvec digest '{text}'")),
+        // Bare hex (contains a-f) vs decimal: a decimal string has no letters.
+        None if trimmed.bytes().any(|b| b.is_ascii_hexdigit() && !b.is_ascii_digit()) => {
+            u64::from_str_radix(trimmed, 16)
+                .with_context(|| format!("invalid hex cvec digest '{text}'"))
+        }
         None => trimmed
             .parse::<u64>()
             .map_err(|_| anyhow::anyhow!("invalid cvec digest '{text}'")),
