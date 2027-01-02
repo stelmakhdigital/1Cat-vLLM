@@ -40,6 +40,7 @@ impl Mistral5Rank {
             dump_is_prefill: false,
             dump_tokens: &[],
             loop_sched: &self.loop_sched,
+            loop_sidecar: None,
         };
         ev.forward_backbone(sess, comm, dims, None, Some(&mut self.vision), None, stream)?;
         let hidden = read_fp16_hidden_f32(

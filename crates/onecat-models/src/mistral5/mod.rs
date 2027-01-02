@@ -10,6 +10,7 @@ mod decode_rows;
 mod dsa;
 mod embed;
 mod layers;
+mod loop_hooks;
 mod loop_sched;
 mod loop_sidecar;
 mod moe;

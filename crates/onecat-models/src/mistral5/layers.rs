@@ -27,10 +27,10 @@ use super::types::{
     Mistral5GdpWeights, Mistral5MixerWeights, WideResLogits, even_rows,
 };
 
-struct WideReadPair {
+pub(super) struct WideReadPair {
     r1: DevicePtr,
     nw1: DevicePtr,
-    o1: DeviceMutPtr,
+    pub(super) o1: DeviceMutPtr,
     r2: DevicePtr,
     nw2: DevicePtr,
     o2: DeviceMutPtr,
@@ -464,7 +464,7 @@ impl Mistral5ExecView<'_> {
         let mut mode_a_compacted = false;
         let mut pacer = LayerCancelPacer::new(cancel, num_tokens);
 
-        for (visit_idx, &(b_idx, _pass_idx)) in self.loop_sched.visits.iter().enumerate() {
+        for (visit_idx, &(b_idx, pass_idx)) in self.loop_sched.visits.iter().enumerate() {
             if pacer.before_layer(visit_idx)? {
                 return Ok(false);
             }
@@ -547,6 +547,8 @@ impl Mistral5ExecView<'_> {
                 )?;
                 self.apply_refusal(&next_reads, b_idx, num_tokens, stream)?;
                 self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
+                self.apply_loop_entry_write(b_idx, pass_idx, &next_reads, num_tokens, h, stream)?;
+                self.apply_loop_mixer(b_idx, &next_reads, num_tokens, h, stream)?;
                 self.dump_boundary_if_armed(
                     b_idx,
                     visit_idx + 1 == self.loop_sched.visits.len(),
@@ -573,6 +575,7 @@ impl Mistral5ExecView<'_> {
                     fuse_ar_prefill,
                     stream,
                 )?;
+                self.apply_loop_entry_read(b_idx, pass_idx, &ffn_r, num_tokens, h, stream)?;
                 match &block.ffn {
                     Mistral5FfnWeights::Dense(dense) => {
                         self.forward_dense_ffn(sess, comm, dense, num_tokens, fuse_ar, stream)?;
@@ -609,6 +612,8 @@ impl Mistral5ExecView<'_> {
                 )?;
                 self.apply_refusal(&next_reads, b_idx, num_tokens, stream)?;
                 self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
+                self.apply_loop_entry_write(b_idx, pass_idx, &next_reads, num_tokens, h, stream)?;
+                self.apply_loop_mixer(b_idx, &next_reads, num_tokens, h, stream)?;
                 self.dump_boundary_if_armed(
                     b_idx,
                     visit_idx + 1 == self.loop_sched.visits.len(),
