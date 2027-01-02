@@ -354,12 +354,13 @@ mod tests {
         digest_override: Option<&str>,
         shape_override: Option<usize>,
     ) -> PathBuf {
+        let count = shape_override.unwrap_or(hidden);
         let tensors: Vec<(&str, Vec<f32>)> = layers
             .iter()
             .map(|&l| {
                 (
                     Box::leak(format!("refusal.{l}").into_boxed_str()) as &str,
-                    (0..hidden)
+                    (0..count)
                         .map(|i| (l as f32) * 10.0 + i as f32)
                         .collect::<Vec<f32>>(),
                 )
