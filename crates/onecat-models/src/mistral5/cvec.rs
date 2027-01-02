@@ -92,8 +92,6 @@ pub(super) struct CvecRuntime {
     pub(super) project: Vec<Option<DeviceBuffer>>,
     pub(super) layers_first: usize,
     pub(super) layers_last: usize,
-    pub(super) hidden_size: usize,
-    pub(super) add_scale: f32,
     pub(super) project_scale: f32,
 }
 
@@ -197,8 +195,6 @@ pub(super) fn maybe_load_cvec(
         project,
         layers_first,
         layers_last,
-        hidden_size: expected_hidden,
-        add_scale: plan.cvec_add_scale,
         project_scale: plan.cvec_project_scale,
     })))
 }
