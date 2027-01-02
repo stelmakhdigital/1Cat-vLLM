@@ -11,6 +11,7 @@ pub mod av_vae;
 pub mod comm;
 pub mod host;
 pub mod linear;
+pub mod loop_math;
 pub mod lm_head;
 pub mod mem;
 pub mod mhc;

@@ -6280,6 +6280,86 @@ impl Default for OnecatCvecDesc {
 
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
+pub struct OnecatLoopEntryWriteDesc {
+    pub hidden: *mut c_void,
+    pub a: *const c_void,
+    pub norm_s: *const c_void,
+    pub gate: *const f32,
+    pub workspace: *mut c_void,
+    pub num_tokens: i32,
+    pub hidden_size: i32,
+    pub hc: i32,
+    pub rank: i32,
+}
+
+impl Default for OnecatLoopEntryWriteDesc {
+    fn default() -> Self {
+        Self {
+            hidden: std::ptr::null_mut(),
+            a: std::ptr::null(),
+            norm_s: std::ptr::null(),
+            gate: std::ptr::null(),
+            workspace: std::ptr::null_mut(),
+            num_tokens: 0,
+            hidden_size: 0,
+            hc: 0,
+            rank: 0,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct OnecatLoopEntryReadDesc {
+    pub hidden: *mut c_void,
+    pub b: *const c_void,
+    pub workspace: *const c_void,
+    pub num_tokens: i32,
+    pub hidden_size: i32,
+    pub hc: i32,
+    pub rank: i32,
+}
+
+impl Default for OnecatLoopEntryReadDesc {
+    fn default() -> Self {
+        Self {
+            hidden: std::ptr::null_mut(),
+            b: std::ptr::null(),
+            workspace: std::ptr::null(),
+            num_tokens: 0,
+            hidden_size: 0,
+            hc: 0,
+            rank: 0,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct OnecatLoopMixerDesc {
+    pub hidden: *mut c_void,
+    pub a: *const c_void,
+    pub b: *const c_void,
+    pub num_tokens: i32,
+    pub hidden_size: i32,
+    pub rank: i32,
+}
+
+impl Default for OnecatLoopMixerDesc {
+    fn default() -> Self {
+        Self {
+            hidden: std::ptr::null_mut(),
+            a: std::ptr::null(),
+            b: std::ptr::null(),
+            num_tokens: 0,
+            hidden_size: 0,
+            rank: 0,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
 pub struct OnecatMoeSigmoidTopkDesc {
     pub hidden_fp16: *const c_void,
     pub gate_weight_fp16: *const c_void,
@@ -8457,6 +8537,18 @@ crate::onecat_ffi_dispatch! {
     ) -> OnecatStatus;
     pub fn onecat_cvec_apply_fp16(
         desc: *const OnecatCvecDesc,
+        stream: OnecatStream,
+    ) -> OnecatStatus;
+    pub fn onecat_loop_entry_write_fp16(
+        desc: *const OnecatLoopEntryWriteDesc,
+        stream: OnecatStream,
+    ) -> OnecatStatus;
+    pub fn onecat_loop_entry_read_fp16(
+        desc: *const OnecatLoopEntryReadDesc,
+        stream: OnecatStream,
+    ) -> OnecatStatus;
+    pub fn onecat_loop_mixer_fp16(
+        desc: *const OnecatLoopMixerDesc,
         stream: OnecatStream,
     ) -> OnecatStatus;
     pub fn onecat_clamped_relu2_fp16(
