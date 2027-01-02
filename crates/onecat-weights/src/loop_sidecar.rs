@@ -205,11 +205,14 @@ fn checked_shape(name: &str, shape: &[usize], expected: &[usize]) -> Result<()> 
 }
 
 fn expected_byte_len(name: &str, shape: &[usize]) -> Result<usize> {
+    if shape.is_empty() {
+        bail!("loop sidecar tensor '{name}' has an empty shape");
+    }
     shape
         .iter()
         .copied()
-        .reduce(|acc, dim| acc.checked_mul(dim))
-        .ok_or_else(|| anyhow::anyhow!("loop sidecar tensor '{name}' has an empty shape"))
+        .fold(Some(1usize), |acc, dim| acc.and_then(|v| v.checked_mul(dim)))
+        .ok_or_else(|| anyhow::anyhow!("loop sidecar tensor '{name}' element count overflows"))
         .and_then(|count| {
             count
                 .checked_mul(std::mem::size_of::<f32>())
