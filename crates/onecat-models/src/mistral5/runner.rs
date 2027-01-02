@@ -116,6 +116,7 @@ impl ModelRunner for Mistral5Rank {
             dump_armed: self.dump_armed,
             dump_is_prefill: self.dump_is_prefill,
             dump_tokens: &self.dump_tokens,
+            loop_sched: &self.loop_sched,
         };
         // Disarm before propagating any error so a failed forward cannot leak
         // arming into graph capture / MTP paths (which never call prepare_step).
@@ -624,6 +625,7 @@ impl ModelRunner for Mistral5Rank {
             Arc::clone(&self.shared),
             self.cvec.clone(),
             self.refusal.clone(),
+            &self.loop_sched,
             max_chunk_tokens,
             stream,
         )?)))

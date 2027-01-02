@@ -15,6 +15,7 @@ use super::cvec::{CvecGate, CvecRuntime, CvecStep};
 use super::cvec_dump::CvecDump;
 use super::refusal::RefusalRuntime;
 use super::decode_rows::DECODE_ROWS_MAX_TOKENS;
+use super::loop_sched::LoopSchedule;
 use crate::blocks::{
     HybridGdnPool, LmHeadWeight, ModelContext, SampledDraft, SpecGpuTimer, StepDeviceStaging,
     UnifiedLmHead, VocabParallelEmbed,
@@ -694,6 +695,7 @@ pub(super) struct Mistral5ExecView<'a> {
     pub(super) dump_armed: bool,
     pub(super) dump_is_prefill: bool,
     pub(super) dump_tokens: &'a [i32],
+    pub(super) loop_sched: &'a LoopSchedule,
 }
 
 /// All rank-local runtime buffers, state pools, KV caches, and optional MTP3 state for Mistral 5.
@@ -744,6 +746,7 @@ pub struct Mistral5Rank {
     pub(super) dump_armed: bool,
     pub(super) dump_is_prefill: bool,
     pub(super) dump_tokens: Vec<i32>,
+    pub(super) loop_sched: LoopSchedule,
 }
 
 impl Mistral5Rank {
@@ -773,6 +776,7 @@ impl Mistral5Rank {
             dump_armed: false,
             dump_is_prefill: false,
             dump_tokens: &[],
+            loop_sched: &self.loop_sched,
         }
     }
 }

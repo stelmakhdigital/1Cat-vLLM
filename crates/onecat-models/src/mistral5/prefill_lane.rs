@@ -21,6 +21,7 @@ use crate::{PrefillLaneChunkInput, PrefillLaneRunner};
 use super::buffers::alloc_mistral5_scratch;
 use super::mtp::MtpStepArgs;
 use super::cvec::{CvecRuntime, CvecStep};
+use super::loop_sched::LoopSchedule;
 use super::refusal::RefusalRuntime;
 use super::types::{Mistral5ExecView, Mistral5Scratch, Mistral5Shared};
 
@@ -57,6 +58,7 @@ pub(super) struct Mistral5PrefillLaneRunner {
     max_chunk_tokens: usize,
     cvec: Option<Arc<CvecRuntime>>,
     refusal: Option<Arc<RefusalRuntime>>,
+    loop_sched: LoopSchedule,
 }
 
 impl Mistral5PrefillLaneRunner {
@@ -65,6 +67,7 @@ impl Mistral5PrefillLaneRunner {
         shared: Arc<Mistral5Shared>,
         cvec: Option<Arc<CvecRuntime>>,
         refusal: Option<Arc<RefusalRuntime>>,
+        loop_sched: &LoopSchedule,
         max_chunk_tokens: usize,
         stream: OnecatStream,
     ) -> Result<Self> {
@@ -121,6 +124,7 @@ impl Mistral5PrefillLaneRunner {
             max_chunk_tokens,
             cvec,
             refusal,
+            loop_sched: loop_sched.clone(),
         })
     }
 
@@ -145,6 +149,7 @@ impl Mistral5PrefillLaneRunner {
             dump_armed: false,
             dump_is_prefill: false,
             dump_tokens: &[],
+            loop_sched: &self.loop_sched,
         }
     }
 }

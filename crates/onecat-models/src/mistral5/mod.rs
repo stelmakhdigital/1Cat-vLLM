@@ -34,7 +34,7 @@ use onecat_ops::mem as ops_mem;
 use onecat_ops::{DevicePtr, OnecatStream, Session};
 use onecat_plan::{LayerKind, ModelConfig, SM70ExecutionPlan};
 use onecat_weights::WeightArena;
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::blocks::{ModelContext, SpecGpuTimer, SplitSavePlan};
 
@@ -42,6 +42,7 @@ use buffers::MIB;
 use cvec::{CvecGate, maybe_load_cvec};
 use refusal::maybe_load_refusal;
 use cvec_dump::CvecDump;
+use loop_sched::LoopSchedule;
 pub use types::{Mistral5BlockSpec, Mistral5Rank, build_mistral5_blocks};
 use types::{Mistral5Shared, Mistral5Weights};
 use vision::Mistral5VisionState;
@@ -276,6 +277,7 @@ impl Mistral5Rank {
         let mut weights =
             weights::load_mistral5_weights(sess, arena, model_cfg, plan, &blocks, rank, stream)?;
         let freed = release_fused_tensors(&mut weights, rank, stream)?;
+        let weights_blocks_len = weights.blocks.len();
         let mut plan = plan.clone();
         plan.vram = plan.vram.with_freed_weights(freed as u64, plan.block_size);
         let plan = &plan;
@@ -385,6 +387,20 @@ impl Mistral5Rank {
         });
 
         let cvec_dump = CvecDump::from_env(rank, model_cfg.hidden_size);
+        if plan.loop_dir.is_some() {
+            warn!(
+                loop_dir = ?plan.loop_dir,
+                passes = plan.loop_passes,
+                "--loop-dir accepted but loop sidecar is not loaded yet (P2); \
+                 only the repeated-core visit schedule is applied"
+            );
+        }
+        let loop_sched = LoopSchedule::build(
+            weights_blocks_len,
+            LoopSchedule::DEFAULT_CORE_START,
+            LoopSchedule::DEFAULT_CORE_END,
+            plan.loop_passes,
+        );
         Ok(Self {
             shared,
             lm_head: alloc.lm_head,
@@ -408,6 +424,7 @@ impl Mistral5Rank {
             dump_armed: false,
             dump_is_prefill: false,
             dump_tokens: Vec::new(),
+            loop_sched,
         })
     }
 
