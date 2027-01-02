@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 use onecat_ops::DeviceInfo;
 use onecat_plan::{
-    CvecConfig, EngineConfig, ModelConfig, QsaIndexer, RefusalConfig, SM70ExecutionPlan,
-    SchedulerPolicyConfig, StageLayout,
+    CvecConfig, EngineConfig, LoopConfig, ModelConfig, QsaIndexer, RefusalConfig,
+    SM70ExecutionPlan, SchedulerPolicyConfig, StageLayout,
 };
 use onecat_weights::{
     ExternalDraftKind, SourceFormat, WeightArena, probe_source_qsa_indexer,
@@ -195,6 +195,7 @@ pub(crate) fn resolve_preflight_plan(
         SchedulerPolicyConfig::default(),
         CvecConfig::default(),
         RefusalConfig::default(),
+        LoopConfig::default(),
     )
 }
 
@@ -207,6 +208,7 @@ pub(crate) fn resolve_preflight_plan_with_scheduler(
     scheduler_policy: SchedulerPolicyConfig,
     cvec: CvecConfig,
     refusal: RefusalConfig,
+    loop_cfg: LoopConfig,
 ) -> Result<SM70ExecutionPlan> {
     let default_k = if pre.external_dflash2 {
         7
@@ -224,6 +226,7 @@ pub(crate) fn resolve_preflight_plan_with_scheduler(
         scheduler_policy,
         cvec,
         refusal,
+        loop_cfg,
     )
 }
 

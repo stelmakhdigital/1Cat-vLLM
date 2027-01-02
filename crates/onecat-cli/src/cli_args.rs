@@ -620,6 +620,14 @@ pub(crate) enum Commands {
         /// Refusal projection strength for `--refusal-dir` (default 0.0 = disabled).
         #[arg(long, default_value_t = 0.0)]
         refusal_scale: f32,
+        /// Looped-transformer sidecar directory for Mistral 5 (P1: accepted, ignored with a warn;
+        /// sidecar loading is P2).
+        #[arg(long)]
+        loop_dir: Option<PathBuf>,
+        /// Core-block passes for looped Mistral 5 (default 1 = stock order; 0 clamps to 1;
+        /// values > 1 disable the prefix cache).
+        #[arg(long, default_value_t = 1)]
+        loop_passes: usize,
         #[arg(long)]
         no_cudagraph: bool,
         #[arg(long)]

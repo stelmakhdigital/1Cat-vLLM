@@ -60,6 +60,7 @@ fn sharded_qsa_index_is_admitted_from_raw_tensors() {
             policy,
             CvecConfig::default(),
             RefusalConfig::default(),
+            LoopConfig::default(),
         )
     };
     let plan = |name: &str, tensors: &[(&str, Vec<usize>)], qsa_index| {
