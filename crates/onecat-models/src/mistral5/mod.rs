@@ -12,6 +12,7 @@ mod embed;
 mod layers;
 mod moe;
 mod mtp;
+mod refusal;
 mod mtp_stochastic;
 mod mtp_sync;
 mod prefill_lane;
@@ -38,6 +39,7 @@ use crate::blocks::{ModelContext, SpecGpuTimer, SplitSavePlan};
 
 use buffers::MIB;
 use cvec::{CvecGate, maybe_load_cvec};
+use refusal::maybe_load_refusal;
 use cvec_dump::CvecDump;
 pub use types::{Mistral5BlockSpec, Mistral5Rank, build_mistral5_blocks};
 use types::{Mistral5Shared, Mistral5Weights};
@@ -333,6 +335,13 @@ impl Mistral5Rank {
             stream,
         )?;
         let cvec_gate = CvecGate::new(plan.cvec_add_scale, plan.cvec_start);
+        let refusal = maybe_load_refusal(
+            sess,
+            plan,
+            model_cfg.hidden_size,
+            weights.blocks.len(),
+            stream,
+        )?;
         let shared = Arc::new(Mistral5Shared {
             ctx,
             weights,
@@ -393,6 +402,7 @@ impl Mistral5Rank {
             vision,
             cvec_gate,
             cvec,
+            refusal,
             cvec_dump,
             dump_armed: false,
             dump_is_prefill: false,

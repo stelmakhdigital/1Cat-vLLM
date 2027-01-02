@@ -21,6 +21,7 @@ use crate::{PrefillLaneChunkInput, PrefillLaneRunner};
 use super::buffers::alloc_mistral5_scratch;
 use super::mtp::MtpStepArgs;
 use super::cvec::{CvecRuntime, CvecStep};
+use super::refusal::RefusalRuntime;
 use super::types::{Mistral5ExecView, Mistral5Scratch, Mistral5Shared};
 
 struct Mistral5LaneMtpScratch {
@@ -55,6 +56,7 @@ pub(super) struct Mistral5PrefillLaneRunner {
     h_gdn_state_slots: Vec<i32>,
     max_chunk_tokens: usize,
     cvec: Option<Arc<CvecRuntime>>,
+    refusal: Option<Arc<RefusalRuntime>>,
 }
 
 impl Mistral5PrefillLaneRunner {
@@ -62,6 +64,7 @@ impl Mistral5PrefillLaneRunner {
         lane_sess: &Session,
         shared: Arc<Mistral5Shared>,
         cvec: Option<Arc<CvecRuntime>>,
+        refusal: Option<Arc<RefusalRuntime>>,
         max_chunk_tokens: usize,
         stream: OnecatStream,
     ) -> Result<Self> {
@@ -117,6 +120,7 @@ impl Mistral5PrefillLaneRunner {
             h_gdn_state_slots: vec![phys_dummy_gdn; max_lane_seqs],
             max_chunk_tokens,
             cvec,
+            refusal,
         })
     }
 
@@ -132,6 +136,7 @@ impl Mistral5PrefillLaneRunner {
             allow_fused_1stage_ar: false,
             rows_max: DECODE_ROWS_MAX_TOKENS,
             cvec: self.cvec.as_deref(),
+            refusal: self.refusal.as_deref(),
             cvec_step: self
                 .cvec
                 .as_ref()

@@ -33,6 +33,7 @@ impl Mistral5Rank {
             allow_fused_1stage_ar: true,
             rows_max: DECODE_ROWS_MAX_TOKENS,
             cvec: None,
+            refusal: None,
             cvec_step: None,
             cvec_dump: None,
             dump_armed: false,

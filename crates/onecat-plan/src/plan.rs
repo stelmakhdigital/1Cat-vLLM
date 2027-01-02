@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Copyright (c) 2025-2026 1CatAI and contributors
 // 1Cat-vLLM 2.0.0 — Pure deterministic SM70ExecutionPlan resolver.
+// onecat-loc-exempt: refusal projection (R2) plan fields + resolve_with_scheduler_config param
 
 use std::path::PathBuf;
 
@@ -14,6 +15,7 @@ use crate::accel::{
 };
 use crate::config::{EngineConfig, KvCodecKind};
 use crate::cvec_config::CvecConfig;
+use crate::refusal_config::RefusalConfig;
 use crate::device_probe::measured_free_vram;
 use crate::host_kv_budget::{HostKvPlan, resolve_host_kv_plan};
 use crate::lane::PrefillLanePlan;
@@ -97,6 +99,10 @@ pub struct SM70ExecutionPlan {
     pub cvec_layers_last: Option<usize>,
     #[serde(default)]
     pub cvec_start: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refusal_path: Option<PathBuf>,
+    #[serde(default)]
+    pub refusal_scale: f32,
 }
 
 impl SM70ExecutionPlan {
@@ -187,6 +193,7 @@ impl SM70ExecutionPlan {
             enable_dcp,
             SchedulerPolicyConfig::default(),
             CvecConfig::default(),
+            RefusalConfig::default(),
         )
     }
 
@@ -198,6 +205,7 @@ impl SM70ExecutionPlan {
         enable_dcp: bool,
         scheduler: SchedulerPolicyConfig,
         cvec: CvecConfig,
+        refusal: RefusalConfig,
     ) -> Result<Self> {
         scheduler.validate_for_stages(config.pp_size())?;
         // Active steering mutates hidden states, so cached prefixes would replay unsteered activations.
@@ -207,6 +215,13 @@ impl SM70ExecutionPlan {
             warn!(
                 cvec_path = ?cvec.path, add_scale = cvec.add_scale, project_scale = cvec.project_scale,
                 "cvec steering active: prefix cache disabled"
+            );
+        }
+        if refusal.is_active() {
+            enable_prefix_cache = false;
+            warn!(
+                refusal_path = ?refusal.path, scale = refusal.scale,
+                "refusal projection active: prefix cache disabled"
             );
         }
         // Fixed before any capacity decision so every KV backend gets the same positions.
@@ -779,6 +794,8 @@ impl SM70ExecutionPlan {
             cvec_layers_first: cvec.layers_first,
             cvec_layers_last: cvec.layers_last,
             cvec_start: cvec.start,
+            refusal_path: refusal.path,
+            refusal_scale: refusal.scale,
         })
     }
 }

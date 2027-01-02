@@ -23,3 +23,5 @@ crates/onecat-plan/src/vram_budget.rs 900 # Cohesive per-family pre-load VRAM an
 crates/onecat-engine/src/engine/types.rs 850 # Cohesive engine telemetry/shared-state hub; Issue #2315 adds the small MFU counter snapshot surface
 crates/onecat-cli/src/cli_args.rs 850 # Commands::Serve gains cvec flags (--cvec, scales, layers, start)
 crates/onecat-engine/src/engine/mod.rs 850 # start_with_scheduler_and_cvec_config entry for cvec plan plumbing
+crates/onecat-plan/src/plan.rs 850 # refusal projection (R2) plan fields + resolve_with_scheduler_config param
+crates/onecat-models/src/mistral5/layers.rs 850 # refusal apply_refusal before apply_cvec at both boundary sites (R2)

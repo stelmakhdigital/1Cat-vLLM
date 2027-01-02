@@ -23,6 +23,7 @@ mod nvfp4_scales;
 pub mod plan;
 mod plan_widths;
 mod prefix_budget;
+pub mod refusal_config;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_env;
 pub use prefix_budget::compute_dynamic_prefix_gdn_slots_plan;
@@ -49,6 +50,7 @@ pub use capabilities::ModelCapabilities;
 pub use capacity::VISION_WORKSPACE_HEADROOM_BYTES;
 pub use config::{EngineConfig, KvCodecKind};
 pub use cvec_config::{CvecConfig, parse_layers};
+pub use refusal_config::RefusalConfig;
 pub use glm_loop_config::GlmLoopConfig;
 pub use host_kv_budget::{
     HostKvPlan, HostKvTierMode, compact_kv_page_bytes, kv_replica_group_size,

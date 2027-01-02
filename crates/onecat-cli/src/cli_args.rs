@@ -614,6 +614,12 @@ pub(crate) enum Commands {
         /// Reasoning-token offset before `add` steering activates for `--cvec` (default 512).
         #[arg(long, default_value_t = 512)]
         cvec_start: usize,
+        /// Refusal-direction `.safetensors` file for Mistral 5 (`adapter.json` next to it; disables the prefix cache when `--refusal-scale` is non-zero).
+        #[arg(long)]
+        refusal_dir: Option<PathBuf>,
+        /// Refusal projection strength for `--refusal-dir` (default 0.0 = disabled).
+        #[arg(long, default_value_t = 0.0)]
+        refusal_scale: f32,
         #[arg(long)]
         no_cudagraph: bool,
         #[arg(long)]

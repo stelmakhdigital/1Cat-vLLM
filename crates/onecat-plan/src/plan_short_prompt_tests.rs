@@ -7,7 +7,9 @@ use onecat_ops::DeviceInfo;
 use serde_json::json;
 
 use super::SM70ExecutionPlan;
-use crate::{CvecConfig, EngineConfig, ModelConfig, SchedulerPolicyConfig, ShortPromptChunking};
+use crate::{
+    CvecConfig, EngineConfig, ModelConfig, RefusalConfig, SchedulerPolicyConfig, ShortPromptChunking,
+};
 
 const GIB: u64 = 1024 * 1024 * 1024;
 
@@ -86,7 +88,7 @@ fn resolve(chunk_tokens: Option<usize>) -> anyhow::Result<SM70ExecutionPlan> {
         &qwen35_dense_cfg(),
         false,
         policy(chunk_tokens),
-        CvecConfig::default(),
+        CvecConfig::default(), RefusalConfig::default(),
     )
 }
 
@@ -152,7 +154,7 @@ fn a_plan_without_a_pipeline_refuses_the_mixed_load_quanta() {
         &qwen35_dense_cfg(),
         false,
         scheduler,
-        CvecConfig::default(),
+        CvecConfig::default(), RefusalConfig::default(),
     )
     .unwrap_err()
     .to_string();

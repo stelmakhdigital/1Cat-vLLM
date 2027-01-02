@@ -8,6 +8,7 @@ use super::*;
 use crate::model_config::ModelConfig;
 use crate::scheduler_config::PdRole;
 use crate::CvecConfig;
+use crate::RefusalConfig;
 
 const GIB: u64 = 1024 * 1024 * 1024;
 
@@ -242,7 +243,7 @@ fn disaggregated_prefill_decode_needs_equal_stage_widths() {
         &model,
         false,
         scheduler,
-        CvecConfig::default(),
+        CvecConfig::default(), RefusalConfig::default(),
     )
     .unwrap_err()
     .to_string();

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 1CatAI and contributors
 // 1Cat-vLLM 2.3.0 — Mistral 5 (NemoChonk) 40-Block Wide-Residual + GDP + DSA +
 // Clamped-ReLU2 Dense + Shortcut LatentMoE Backbone (pure safe Rust, zero unsafe, zero panic).
+// onecat-loc-exempt: refusal apply_refusal before apply_cvec at both boundary sites (R2)
 
 use std::ptr;
 
@@ -356,6 +357,37 @@ impl Mistral5ExecView<'_> {
         Ok(())
     }
 
+    /// Projects the `next_reads.o1` read output of block `b_idx` away from
+    /// the refusal direction (mode 0, runtime scale). Always applied at
+    /// both boundary sites, prefill and decode alike; no-op outside the
+    /// manifest range or when no refusal runtime is loaded.
+    fn apply_refusal(
+        &self,
+        reads: &WideReadPair,
+        b_idx: usize,
+        num_tokens: i32,
+        stream: OnecatStream,
+    ) -> Result<()> {
+        let Some(rt) = self.refusal else { return Ok(()); };
+        if !rt.in_range(b_idx) || reads.o1.is_null() || rt.scale == 0.0 {
+            return Ok(());
+        }
+        if let Some(dir) = rt.dir(b_idx) {
+            let desc = OnecatCvecDesc {
+                input: reads.o1.as_mut_ptr(),
+                direction: dir.as_typed_ptr::<f32>(),
+                row_scales: std::ptr::null(),
+                num_tokens,
+                hidden_size: self.shared.ctx.hidden_size,
+                mode: 0,
+                scale: rt.scale,
+                ..Default::default()
+            };
+            ops_norm::cvec_apply_fp16(&desc, stream)?;
+        }
+        Ok(())
+    }
+
     /// Runs the 40-block Mistral 5 backbone and writes final normalized hidden states
     /// `[dims.num_tokens, hidden_size]` FP16 into `self.scratch.d_hidden`.
     #[allow(clippy::too_many_arguments)]
@@ -500,6 +532,7 @@ impl Mistral5ExecView<'_> {
                     fuse_ar_prefill,
                     stream,
                 )?;
+                self.apply_refusal(&next_reads, b_idx, num_tokens, stream)?;
                 self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
                 self.dump_boundary_if_armed(b_idx, num_blocks, num_tokens, h, stream)?;
             } else {
@@ -555,6 +588,7 @@ impl Mistral5ExecView<'_> {
                     fuse_ar_prefill,
                     stream,
                 )?;
+                self.apply_refusal(&next_reads, b_idx, num_tokens, stream)?;
                 self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
                 self.dump_boundary_if_armed(b_idx, num_blocks, num_tokens, h, stream)?;
             }

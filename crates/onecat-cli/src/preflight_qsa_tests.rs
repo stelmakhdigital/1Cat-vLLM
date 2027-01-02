@@ -4,7 +4,7 @@
 
 use std::fs;
 
-use onecat_plan::QsaIndexMode;
+use onecat_plan::{CvecConfig, QsaIndexMode, RefusalConfig};
 use serde_json::json;
 
 use super::tests::{TmpGuard, full_mesh_v100s, write_dummy_1cw, write_min_st};
@@ -52,7 +52,15 @@ fn sharded_qsa_index_is_admitted_from_raw_tensors() {
             qsa_index,
             ..Default::default()
         };
-        resolve_preflight_plan_with_scheduler(&pre, engine, Some(0), &full_mesh_v100s(2), policy)
+        resolve_preflight_plan_with_scheduler(
+            &pre,
+            engine,
+            Some(0),
+            &full_mesh_v100s(2),
+            policy,
+            CvecConfig::default(),
+            RefusalConfig::default(),
+        )
     };
     let plan = |name: &str, tensors: &[(&str, Vec<usize>)], qsa_index| {
         plan_from(name, "", tensors, qsa_index)
