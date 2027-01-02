@@ -8,6 +8,7 @@
 // i.e. identical to the stock single-pass order (L2 identity gate).
 
 /// Deterministic visit schedule for one Mistral 5 rank.
+#[derive(Clone)]
 pub(super) struct LoopSchedule {
     pub visits: Vec<(usize, usize)>,
     pub core_start: usize,

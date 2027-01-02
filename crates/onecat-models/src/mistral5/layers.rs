@@ -274,12 +274,15 @@ impl Mistral5ExecView<'_> {
     }
 
     /// Records the boundary activation for block `b_idx` when armed from
-    /// `prepare_step`; the last block's boundary lives in `d_hidden`, earlier
-    /// ones in `d_norm1` (`next_reads.o1` for non-final blocks).
+    /// `prepare_step`; the last *visit*'s boundary lives in `d_hidden` (its
+    /// `next_reads` is the final readout), earlier visits in `d_norm1`
+    /// (`next_reads.o1`). Keying on the visit, not `b_idx + 1 == num_blocks`,
+    /// keeps repeated core visits (whose `next_reads` targets the next pass /
+    /// coda, not `d_hidden`) from being dumped from the wrong buffer.
     fn dump_boundary_if_armed(
         &self,
         b_idx: usize,
-        num_blocks: usize,
+        is_last_visit: bool,
         num_tokens: i32,
         h: i32,
         stream: OnecatStream,
@@ -288,7 +291,7 @@ impl Mistral5ExecView<'_> {
             return Ok(());
         }
         if let Some(dump) = self.cvec_dump {
-            let buf = if b_idx + 1 == num_blocks {
+            let buf = if is_last_visit {
                 &self.scratch.d_hidden
             } else {
                 &self.scratch.d_norm1
@@ -441,7 +444,9 @@ impl Mistral5ExecView<'_> {
             return Ok(true);
         }
 
-        let init_reads = self.block_pre_read(&sh.weights.blocks[0]);
+        let init_reads = self.block_pre_read(
+            &sh.weights.blocks[self.loop_sched.visits.first().map_or(0, |&(i, _)| i)],
+        );
         self.wide_res_step(None, DevicePtr::null(), &init_reads, num_tokens, stream)?;
         let wide_res_comm_ok = (sh.ctx.tp_size == 2 || sh.ctx.tp_size == 4)
             && sh.wide_streams == 3
@@ -459,8 +464,8 @@ impl Mistral5ExecView<'_> {
         let mut mode_a_compacted = false;
         let mut pacer = LayerCancelPacer::new(cancel, num_tokens);
 
-        for b_idx in 0..num_blocks {
-            if pacer.before_layer(b_idx)? {
+        for (visit_idx, &(b_idx, _pass_idx)) in self.loop_sched.visits.iter().enumerate() {
+            if pacer.before_layer(visit_idx)? {
                 return Ok(false);
             }
             let block = &sh.weights.blocks[b_idx];
@@ -511,14 +516,22 @@ impl Mistral5ExecView<'_> {
                 }
             }
 
-            let next_reads = if b_idx + 1 < num_blocks {
-                self.block_pre_read(&sh.weights.blocks[b_idx + 1])
-            } else {
-                Self::single_read(
+            // CRITICAL: `next_reads` is built from the NEXT VISIT's block, not
+            // `b_idx + 1`. At a core->next-pass boundary that is `core_start`
+            // (not `core_end`), at the last core pass it is the first coda
+            // block (not `core_end + 1` relative to a single pass), and only
+            // the final visit falls back to the `d_hidden` readout. At T=1
+            // the visits are exactly `0..num_blocks`, so this is identical
+            // to the stock `b_idx + 1` selection.
+            let next_reads = match self.loop_sched.visits.get(visit_idx + 1) {
+                Some(&(next_b_idx, _next_pass)) => {
+                    self.block_pre_read(&sh.weights.blocks[next_b_idx])
+                }
+                None => Self::single_read(
                     sh.weights.wide_readout_logit,
                     sh.weights.final_norm,
                     d_hid_m,
-                )
+                ),
             };
             let upd = DevicePtr::from_buf(&sc.d_update);
             if matches!(block.ffn, Mistral5FfnWeights::None) {
@@ -534,7 +547,13 @@ impl Mistral5ExecView<'_> {
                 )?;
                 self.apply_refusal(&next_reads, b_idx, num_tokens, stream)?;
                 self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
-                self.dump_boundary_if_armed(b_idx, num_blocks, num_tokens, h, stream)?;
+                self.dump_boundary_if_armed(
+                    b_idx,
+                    visit_idx + 1 == self.loop_sched.visits.len(),
+                    num_tokens,
+                    h,
+                    stream,
+                )?;
             } else {
                 let ffn_conn = block
                     .ffn_conn
@@ -590,11 +609,17 @@ impl Mistral5ExecView<'_> {
                 )?;
                 self.apply_refusal(&next_reads, b_idx, num_tokens, stream)?;
                 self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
-                self.dump_boundary_if_armed(b_idx, num_blocks, num_tokens, h, stream)?;
+                self.dump_boundary_if_armed(
+                    b_idx,
+                    visit_idx + 1 == self.loop_sched.visits.len(),
+                    num_tokens,
+                    h,
+                    stream,
+                )?;
             }
-            pacer.after_layer(b_idx, stream)?;
+            pacer.after_layer(visit_idx, stream)?;
         }
-        Ok(!pacer.check_before_head(num_blocks))
+        Ok(!pacer.check_before_head(self.loop_sched.visits.len()))
     }
 
     #[allow(clippy::too_many_arguments)]
