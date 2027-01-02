@@ -821,8 +821,8 @@ impl SM70ExecutionPlan {
             cvec_start: cvec.start,
             refusal_path: refusal.path,
             refusal_scale: refusal.scale,
-            loop_dir: loop_cfg.dir,
             loop_passes: loop_cfg.passes(),
+            loop_dir: loop_cfg.dir,
         })
     }
 }
