@@ -34,6 +34,11 @@ pub(super) struct LoopSidecarRuntime {
     pub(super) lora_rank: usize,
     pub(super) num_passes_trained: usize,
     pub(super) max_tokens: usize,
+    /// Device staging for one `hc`-wide entry-write gate (`gate_for_pass` is
+    /// strided in `g_state`, so the kernel's contiguous `[hc]` gate is staged
+    /// here on the forward stream). Uploads take `&self`, so this is safe to
+    /// reuse from the `Arc`-shared runtime.
+    pub(super) gate_stage: DeviceBuffer,
     /// Host copy of `g_state` `[hc, num_passes_trained]` for gate extraction.
     pub(super) g_state_host: Vec<f32>,
 }
@@ -62,6 +67,17 @@ impl LoopSidecarRuntime {
             );
         }
         Ok(gate)
+    }
+
+    /// Stages `gate_for_pass(pass)` into `gate_stage` and returns its pointer
+    /// for `OnecatLoopEntryWriteDesc::gate`. Fails (via `gate_for_pass`) when
+    /// `pass >= num_passes_trained`.
+    pub(super) fn stage_gate(&self, pass: usize, stream: OnecatStream) -> Result<DevicePtr> {
+        let gate = self.gate_for_pass(pass)?;
+        self.gate_stage
+            .copy_from_host_slice(&gate, stream)
+            .with_context(|| format!("failed to stage loop sidecar gate for pass {pass}"))?;
+        Ok(DevicePtr::from_buf(&self.gate_stage))
     }
 
     #[inline]
@@ -182,6 +198,7 @@ pub(super) fn maybe_load_loop_sidecar(
         lora_rank: file.meta.lora_rank,
         num_passes_trained: file.meta.num_passes_trained,
         max_tokens,
+        gate_stage: DeviceBuffer::alloc(sess, file.meta.hc_count * std::mem::size_of::<f32>())?,
         g_state_host: file.g_state.clone(),
     })))
 }

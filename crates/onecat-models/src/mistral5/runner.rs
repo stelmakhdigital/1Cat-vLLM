@@ -117,6 +117,7 @@ impl ModelRunner for Mistral5Rank {
             dump_is_prefill: self.dump_is_prefill,
             dump_tokens: &self.dump_tokens,
             loop_sched: &self.loop_sched,
+            loop_sidecar: self.loop_sidecar.as_deref(),
         };
         // Disarm before propagating any error so a failed forward cannot leak
         // arming into graph capture / MTP paths (which never call prepare_step).

@@ -697,6 +697,7 @@ pub(super) struct Mistral5ExecView<'a> {
     pub(super) dump_is_prefill: bool,
     pub(super) dump_tokens: &'a [i32],
     pub(super) loop_sched: &'a LoopSchedule,
+    pub(super) loop_sidecar: Option<&'a LoopSidecarRuntime>,
 }
 
 /// All rank-local runtime buffers, state pools, KV caches, and optional MTP3 state for Mistral 5.
@@ -779,6 +780,7 @@ impl Mistral5Rank {
             dump_is_prefill: false,
             dump_tokens: &[],
             loop_sched: &self.loop_sched,
+            loop_sidecar: self.loop_sidecar.as_deref(),
         }
     }
 }

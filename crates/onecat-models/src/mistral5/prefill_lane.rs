@@ -150,6 +150,7 @@ impl Mistral5PrefillLaneRunner {
             dump_is_prefill: false,
             dump_tokens: &[],
             loop_sched: &self.loop_sched,
+            loop_sidecar: None,
         }
     }
 }
