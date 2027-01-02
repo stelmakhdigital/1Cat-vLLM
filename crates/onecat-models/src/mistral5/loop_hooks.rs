@@ -21,7 +21,7 @@ impl Mistral5ExecView<'_> {
     /// final readout when this is the last core visit of the final pass) into
     /// the sidecar workspace with gate `g_state[s][pass_idx]`. No-op when no
     /// sidecar is loaded or the visit is not a pass-final core visit.
-    fn apply_loop_entry_write(
+    pub(super) fn apply_loop_entry_write(
         &self,
         b_idx: usize,
         pass_idx: usize,
@@ -58,7 +58,7 @@ impl Mistral5ExecView<'_> {
     /// produced by this visit's first `wide_res_ar_step`). No-op when no
     /// sidecar is loaded, on pass 0 (workspace not yet written), or on any
     /// visit other than the first core visit of the pass.
-    fn apply_loop_entry_read(
+    pub(super) fn apply_loop_entry_read(
         &self,
         b_idx: usize,
         pass_idx: usize,
@@ -89,7 +89,7 @@ impl Mistral5ExecView<'_> {
     /// Mixer on `mixer_blocks`, after the visit's final `wide_res_ar_step`
     /// (callers place it after refusal/cvec, before the boundary dump).
     /// No-op when no sidecar is loaded or the block is not a mixer block.
-    fn apply_loop_mixer(
+    pub(super) fn apply_loop_mixer(
         &self,
         b_idx: usize,
         reads: &WideReadPair,
