@@ -48,6 +48,7 @@ mod pack_qwen4_aux;
 mod pack_qwen4_layers;
 pub mod pack_vision;
 pub mod pack_wna16;
+pub mod refusal;
 mod pack_wna16_pack;
 mod pack_wna16_unpack;
 pub mod preflight;

@@ -38,8 +38,8 @@ use anyhow::{Context, Result, bail};
 use onecat_models::PoolingStrategy;
 use onecat_ops::{Comm, Session, SmPartition, query_backend_info, verify_abi_version};
 use onecat_plan::{
-    BackendCapabilities, CvecConfig, EngineConfig, ModelConfig, PdRole, SM70ExecutionPlan,
-    SchedulerPolicyConfig, SpecAccelPolicy,
+    BackendCapabilities, CvecConfig, EngineConfig, ModelConfig, PdRole, RefusalConfig,
+    SM70ExecutionPlan, SchedulerPolicyConfig, SpecAccelPolicy,
 };
 use tokio::sync::mpsc as tokio_mpsc;
 use tracing::{info, warn};
@@ -114,6 +114,21 @@ impl OnecatEngine {
         scheduler_policy: SchedulerPolicyConfig,
         cvec: CvecConfig,
     ) -> Result<Self> {
+        Self::start_with_scheduler_and_cvec_and_refusal_config(
+            config,
+            scheduler_policy,
+            cvec,
+            RefusalConfig::default(),
+        )
+    }
+
+    /// Boots the engine with explicit scheduler, `cvec`, and refusal-projection configs.
+    pub fn start_with_scheduler_and_cvec_and_refusal_config(
+        config: EngineConfig,
+        scheduler_policy: SchedulerPolicyConfig,
+        cvec: CvecConfig,
+        refusal: RefusalConfig,
+    ) -> Result<Self> {
         let t_total = Instant::now();
         let t_boot = Instant::now();
 
@@ -130,6 +145,7 @@ impl OnecatEngine {
             model_cfg.dcp_enabled,
             scheduler_policy,
             cvec,
+            refusal,
         )?;
         if plan.hicache_cpu_gb > 0.0
             && let Some(avail_ram) = onecat_ops::host::available_host_ram_bytes()

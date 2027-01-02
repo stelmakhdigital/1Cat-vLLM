@@ -18,7 +18,8 @@ use super::{
 use crate::{
     AccelerationRegistry, CommAccelPolicy, CvecConfig, DEFAULT_AUTO_MAX_CONCURRENCY, EngineConfig,
     GemmAccelPolicy, KvCodecKind, LayerKind, LmHeadAccelPolicy, LmHeadTop1Policy, ModelConfig,
-    ModelFamily, MoeAccelPolicy, PrefillLanePlan, QuantScheme, SM70ExecutionPlan, SpecAccelPolicy,
+    ModelFamily, MoeAccelPolicy, PrefillLanePlan, QuantScheme, RefusalConfig, SM70ExecutionPlan,
+    SpecAccelPolicy,
 };
 
 const MIB: u64 = 1024 * 1024;
@@ -341,7 +342,7 @@ fn resolves_tp4_dcp4_mxfp4_nvfp4_mtp3_minipd_and_kv_codecs() {
         ..Default::default()
     };
     let lane_plan =
-        SM70ExecutionPlan::resolve_with_scheduler_config(&auto_cfg, &hw4, &mxfp4, true, lane_sched, CvecConfig::default())
+        SM70ExecutionPlan::resolve_with_scheduler_config(&auto_cfg, &hw4, &mxfp4, true, lane_sched, CvecConfig::default(), RefusalConfig::default())
             .unwrap();
     assert!(lane_plan.prefill_lane.enabled);
     assert_eq!(lane_plan.prefill_lane.chunk_full, 4096);

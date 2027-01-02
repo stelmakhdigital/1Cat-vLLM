@@ -110,6 +110,7 @@ impl ModelRunner for Mistral5Rank {
             allow_fused_1stage_ar: true,
             rows_max: DECODE_ROWS_MAX_TOKENS,
             cvec: self.cvec.as_deref(),
+            refusal: self.refusal.as_deref(),
             cvec_step: self.current_cvec_step(),
             cvec_dump: self.cvec_dump.as_ref(),
             dump_armed: self.dump_armed,
@@ -622,6 +623,7 @@ impl ModelRunner for Mistral5Rank {
             lane_sess,
             Arc::clone(&self.shared),
             self.cvec.clone(),
+            self.refusal.clone(),
             max_chunk_tokens,
             stream,
         )?)))

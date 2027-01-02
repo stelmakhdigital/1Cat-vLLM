@@ -13,6 +13,7 @@ use onecat_plan::ModelConfig;
 
 use super::cvec::{CvecGate, CvecRuntime, CvecStep};
 use super::cvec_dump::CvecDump;
+use super::refusal::RefusalRuntime;
 use super::decode_rows::DECODE_ROWS_MAX_TOKENS;
 use crate::blocks::{
     HybridGdnPool, LmHeadWeight, ModelContext, SampledDraft, SpecGpuTimer, StepDeviceStaging,
@@ -687,6 +688,7 @@ pub(super) struct Mistral5ExecView<'a> {
     /// Most tokens whose FP16 GEMMs take `blocks::decode_rows` in this pass.
     pub(super) rows_max: i32,
     pub(super) cvec: Option<&'a CvecRuntime>,
+    pub(super) refusal: Option<&'a RefusalRuntime>,
     pub(super) cvec_step: Option<CvecStep>,
     pub(super) cvec_dump: Option<&'a CvecDump>,
     pub(super) dump_armed: bool,
@@ -737,6 +739,7 @@ pub struct Mistral5Rank {
     pub(super) vision: super::vision::Mistral5VisionState,
     pub(super) cvec_gate: CvecGate,
     pub(super) cvec: Option<Arc<CvecRuntime>>,
+    pub(super) refusal: Option<Arc<RefusalRuntime>>,
     pub(super) cvec_dump: Option<CvecDump>,
     pub(super) dump_armed: bool,
     pub(super) dump_is_prefill: bool,
@@ -764,6 +767,7 @@ impl Mistral5Rank {
             allow_fused_1stage_ar: true,
             rows_max: DECODE_ROWS_MAX_TOKENS,
             cvec: self.cvec.as_deref(),
+            refusal: self.refusal.as_deref(),
             cvec_step: self.current_cvec_step(),
             cvec_dump: None,
             dump_armed: false,
