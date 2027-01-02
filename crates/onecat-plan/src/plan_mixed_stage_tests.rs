@@ -244,6 +244,7 @@ fn disaggregated_prefill_decode_needs_equal_stage_widths() {
         false,
         scheduler,
         CvecConfig::default(), RefusalConfig::default(),
+        LoopConfig::default(),
     )
     .unwrap_err()
     .to_string();

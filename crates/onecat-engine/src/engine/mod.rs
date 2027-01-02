@@ -38,8 +38,8 @@ use anyhow::{Context, Result, bail};
 use onecat_models::PoolingStrategy;
 use onecat_ops::{Comm, Session, SmPartition, query_backend_info, verify_abi_version};
 use onecat_plan::{
-    BackendCapabilities, CvecConfig, EngineConfig, ModelConfig, PdRole, RefusalConfig,
-    SM70ExecutionPlan, SchedulerPolicyConfig, SpecAccelPolicy,
+    BackendCapabilities, CvecConfig, EngineConfig, LoopConfig, ModelConfig, PdRole,
+    RefusalConfig, SM70ExecutionPlan, SchedulerPolicyConfig, SpecAccelPolicy,
 };
 use tokio::sync::mpsc as tokio_mpsc;
 use tracing::{info, warn};
@@ -119,6 +119,7 @@ impl OnecatEngine {
             scheduler_policy,
             cvec,
             RefusalConfig::default(),
+            LoopConfig::default(),
         )
     }
 
@@ -128,6 +129,23 @@ impl OnecatEngine {
         scheduler_policy: SchedulerPolicyConfig,
         cvec: CvecConfig,
         refusal: RefusalConfig,
+    ) -> Result<Self> {
+        Self::start_with_scheduler_and_cvec_and_refusal_and_loop_config(
+            config,
+            scheduler_policy,
+            cvec,
+            refusal,
+            LoopConfig::default(),
+        )
+    }
+
+    /// Boots the engine with explicit scheduler, `cvec`, refusal-projection, and looped configs.
+    pub fn start_with_scheduler_and_cvec_and_refusal_and_loop_config(
+        config: EngineConfig,
+        scheduler_policy: SchedulerPolicyConfig,
+        cvec: CvecConfig,
+        refusal: RefusalConfig,
+        loop_cfg: LoopConfig,
     ) -> Result<Self> {
         let t_total = Instant::now();
         let t_boot = Instant::now();
@@ -146,6 +164,7 @@ impl OnecatEngine {
             scheduler_policy,
             cvec,
             refusal,
+            loop_cfg,
         )?;
         if plan.hicache_cpu_gb > 0.0
             && let Some(avail_ram) = onecat_ops::host::available_host_ram_bytes()

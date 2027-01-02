@@ -17,6 +17,7 @@ pub mod host_kv_budget;
 pub mod inkling2_layout;
 pub mod lane;
 mod lane_policy;
+pub mod loop_config;
 pub mod mistral5_config;
 pub mod model_config;
 mod nvfp4_scales;
@@ -58,6 +59,7 @@ pub use host_kv_budget::{
 };
 pub use inkling2_layout::{Inkling2CacheLayout, LoopBlendSelection};
 pub use lane::{PrefillLanePlan, PrefillLaneTier};
+pub use loop_config::LoopConfig;
 pub use model_config::{LayerKind, ModelConfig, ModelFamily, QuantScheme};
 pub use nvfp4_scales::{
     GEMMA4_EXPERT_SCALES, GLM_EXPERT_SCALES, INKLING2_EXPERT_SCALES, Nvfp4Scales,

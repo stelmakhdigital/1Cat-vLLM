@@ -24,7 +24,8 @@ use anyhow::{Context, Result};
 use clap::Parser;
 use onecat_engine::OnecatEngine;
 use onecat_plan::{
-    CvecConfig, DEFAULT_TP_WIDTH, EngineConfig, KvCodecKind, RefusalConfig, SM70ExecutionPlan,
+    CvecConfig, DEFAULT_TP_WIDTH, EngineConfig, KvCodecKind, LoopConfig, RefusalConfig,
+    SM70ExecutionPlan,
 };
 use onecat_weights::RebalanceStageRequest;
 use tracing_subscriber::EnvFilter;
@@ -262,6 +263,7 @@ async fn main() -> Result<()> {
                     sched_policy,
                     CvecConfig::default(),
                     RefusalConfig::default(),
+                    LoopConfig::default(),
                 )?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&plan)?);
@@ -361,6 +363,7 @@ async fn main() -> Result<()> {
                     sched_policy,
                     CvecConfig::default(),
                     RefusalConfig::default(),
+                    LoopConfig::default(),
                 )?;
             }
             let (effective_model_dir, resolved_pack, effective_served_name) =
@@ -397,6 +400,7 @@ async fn main() -> Result<()> {
                 return onecat_engine::pp_worker::run_pp_worker_with_scheduler_config(
                     cfg,
                     sched_policy,
+                    LoopConfig::default(),
                 );
             }
             let bench_sampling = onecat_engine::SamplingParams {
@@ -461,6 +465,8 @@ async fn main() -> Result<()> {
             cvec_start,
             refusal_dir,
             refusal_scale,
+            loop_dir,
+            loop_passes,
             no_cudagraph,
             no_repack_qpn2,
             no_strict,
@@ -501,6 +507,10 @@ async fn main() -> Result<()> {
             let refusal_config = RefusalConfig {
                 path: refusal_dir,
                 scale: refusal_scale,
+            };
+            let loop_config = LoopConfig {
+                dir: loop_dir,
+                passes: loop_passes,
             };
             let default_chat_template_kwargs = default_chat_template_kwargs
                 .as_deref()
@@ -558,6 +568,7 @@ async fn main() -> Result<()> {
                     sched_policy,
                     cvec_config.clone(),
                     refusal_config.clone(),
+                    loop_config.clone(),
                 )?;
             }
             let (effective_model_dir, resolved_pack, effective_served_name) =
@@ -598,6 +609,7 @@ async fn main() -> Result<()> {
                 return onecat_engine::pp_worker::run_pp_worker_with_scheduler_config(
                     cfg,
                     sched_policy,
+                    loop_config,
                 );
             }
             let resolved_otel_endpoint =
@@ -615,12 +627,15 @@ async fn main() -> Result<()> {
                 allowed_local_media_path,
                 allow_private_media_urls,
             );
-            let engine = Arc::new(OnecatEngine::start_with_scheduler_and_cvec_and_refusal_config(
-                cfg,
-                sched_policy,
-                cvec_config,
-                refusal_config,
-            )?);
+            let engine = Arc::new(
+                OnecatEngine::start_with_scheduler_and_cvec_and_refusal_and_loop_config(
+                    cfg,
+                    sched_policy,
+                    cvec_config,
+                    refusal_config,
+                    loop_config,
+                )?,
+            );
             for (lora_name, lora_path) in &startup_loras {
                 let info = engine.load_lora_adapter(lora_name, lora_path)?;
                 tracing::info!(

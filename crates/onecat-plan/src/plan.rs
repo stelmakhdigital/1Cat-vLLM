@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-MITNC-1.0
 // Copyright (c) 2025-2026 1CatAI and contributors
 // 1Cat-vLLM 2.0.0 — Pure deterministic SM70ExecutionPlan resolver.
-// onecat-loc-exempt: refusal projection (R2) plan fields + resolve_with_scheduler_config param
+// onecat-loc-exempt: refusal projection (R2) + looped (P1) plan fields + resolve_with_scheduler_config params
 
 use std::path::PathBuf;
 
@@ -19,6 +19,7 @@ use crate::refusal_config::RefusalConfig;
 use crate::device_probe::measured_free_vram;
 use crate::host_kv_budget::{HostKvPlan, resolve_host_kv_plan};
 use crate::lane::PrefillLanePlan;
+use crate::loop_config::LoopConfig;
 use crate::model_config::{ModelConfig, ModelFamily, QuantScheme};
 use crate::plan_widths::{check_stage_widths, stage_dcp_size};
 use crate::qwen4_rope::Qwen4Rope;
@@ -103,6 +104,14 @@ pub struct SM70ExecutionPlan {
     pub refusal_path: Option<PathBuf>,
     #[serde(default)]
     pub refusal_scale: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loop_dir: Option<PathBuf>,
+    #[serde(default = "default_loop_passes")]
+    pub loop_passes: usize,
+}
+
+fn default_loop_passes() -> usize {
+    1
 }
 
 impl SM70ExecutionPlan {
@@ -194,6 +203,7 @@ impl SM70ExecutionPlan {
             SchedulerPolicyConfig::default(),
             CvecConfig::default(),
             RefusalConfig::default(),
+            LoopConfig::default(),
         )
     }
 
@@ -206,6 +216,7 @@ impl SM70ExecutionPlan {
         scheduler: SchedulerPolicyConfig,
         cvec: CvecConfig,
         refusal: RefusalConfig,
+        loop_cfg: LoopConfig,
     ) -> Result<Self> {
         scheduler.validate_for_stages(config.pp_size())?;
         // Active steering mutates hidden states, so cached prefixes would replay unsteered activations.
@@ -222,6 +233,20 @@ impl SM70ExecutionPlan {
             warn!(
                 refusal_path = ?refusal.path, scale = refusal.scale,
                 "refusal projection active: prefix cache disabled"
+            );
+        }
+        // Looped visits re-execute core blocks, so a cached prefix would replay
+        // single-pass activations; disable the prefix cache when passes > 1.
+        if loop_cfg.passes() > 1 {
+            enable_prefix_cache = false;
+            warn!(
+                loop_dir = ?loop_cfg.dir, passes = loop_cfg.passes(),
+                "looped passes > 1: prefix cache disabled"
+            );
+        } else if loop_cfg.dir.is_some() {
+            warn!(
+                loop_dir = ?loop_cfg.dir,
+                "--loop-dir accepted but loop sidecar is not loaded yet (P2); single-pass"
             );
         }
         // Fixed before any capacity decision so every KV backend gets the same positions.
@@ -796,6 +821,8 @@ impl SM70ExecutionPlan {
             cvec_start: cvec.start,
             refusal_path: refusal.path,
             refusal_scale: refusal.scale,
+            loop_dir: loop_cfg.dir,
+            loop_passes: loop_cfg.passes(),
         })
     }
 }

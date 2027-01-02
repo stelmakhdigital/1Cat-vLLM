@@ -89,6 +89,7 @@ fn resolve(chunk_tokens: Option<usize>) -> anyhow::Result<SM70ExecutionPlan> {
         false,
         policy(chunk_tokens),
         CvecConfig::default(), RefusalConfig::default(),
+        LoopConfig::default(),
     )
 }
 
@@ -155,6 +156,7 @@ fn a_plan_without_a_pipeline_refuses_the_mixed_load_quanta() {
         false,
         scheduler,
         CvecConfig::default(), RefusalConfig::default(),
+        LoopConfig::default(),
     )
     .unwrap_err()
     .to_string();

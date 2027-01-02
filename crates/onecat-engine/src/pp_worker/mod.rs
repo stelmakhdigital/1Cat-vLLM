@@ -67,7 +67,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use onecat_ops::host::{CpuDmaLatencyGuard, set_tcp_busy_poll};
 use onecat_ops::{ONECAT_NCCL_ID_BYTES, verify_abi_version};
-use onecat_plan::{CvecConfig, EngineConfig, ModelConfig, RefusalConfig, SM70ExecutionPlan};
+use onecat_plan::{CvecConfig, EngineConfig, LoopConfig, ModelConfig, RefusalConfig, SM70ExecutionPlan};
 use tracing::{error, info, warn};
 
 pub(crate) use self::coordinator::{PpClusterGeometry, PpCoordinator};
@@ -92,13 +92,18 @@ use self::wire::{
 
 /// Entrypoint for non-zero PP stage worker nodes (`--pp > 1 --pp-stage <1..PP-1> --pp-master <ip:port>`).
 pub fn run_pp_worker(config: EngineConfig) -> Result<()> {
-    run_pp_worker_with_scheduler_config(config, onecat_plan::SchedulerPolicyConfig::default())
+    run_pp_worker_with_scheduler_config(
+        config,
+        onecat_plan::SchedulerPolicyConfig::default(),
+        LoopConfig::default(),
+    )
 }
 
-/// Entrypoint for non-zero PP stage worker nodes with explicit [`onecat_plan::SchedulerPolicyConfig`].
+/// Entrypoint for non-zero PP stage worker nodes with explicit [`onecat_plan::SchedulerPolicyConfig`] and looped config.
 pub fn run_pp_worker_with_scheduler_config(
     config: EngineConfig,
     scheduler_policy: onecat_plan::SchedulerPolicyConfig,
+    loop_cfg: LoopConfig,
 ) -> Result<()> {
     let t_total = Instant::now();
     let t_boot = Instant::now();
@@ -124,7 +129,9 @@ pub fn run_pp_worker_with_scheduler_config(
         &model_cfg,
         model_cfg.dcp_enabled,
         scheduler_policy,
-        CvecConfig::default(), RefusalConfig::default(),
+        CvecConfig::default(),
+        RefusalConfig::default(),
+        loop_cfg,
     )?;
     plan.print_manifest();
     let _dma_latency_guard = CpuDmaLatencyGuard::acquire_zero_latency();

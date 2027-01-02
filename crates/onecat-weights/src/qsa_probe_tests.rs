@@ -257,6 +257,7 @@ fn planned(cfg: &ModelConfig, pack: &Path, mode: QsaIndexMode) -> Result<(u64, H
     let plan =
         SM70ExecutionPlan::resolve_with_scheduler_config(
             &engine, &hw, cfg, true, scheduler, CvecConfig::default(), RefusalConfig::default(),
+            LoopConfig::default(),
         )?;
     Ok((plan.vram.kv_block_bytes, plan.host_kv.mode))
 }

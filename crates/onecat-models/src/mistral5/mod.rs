@@ -10,6 +10,7 @@ mod decode_rows;
 mod dsa;
 mod embed;
 mod layers;
+mod loop_sched;
 mod moe;
 mod mtp;
 mod refusal;
