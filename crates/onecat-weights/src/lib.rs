@@ -22,6 +22,7 @@ pub mod loader;
 mod loader_io;
 mod loader_pages;
 pub mod loader_vision;
+pub mod loop_sidecar;
 pub mod lora;
 pub mod nvfp4_layout;
 pub mod onecw_writer;
@@ -88,6 +89,10 @@ pub use gguf_pack::{
 pub use loader::{
     LoadOptions, LoadTimings, LoadedTensor, WeightArena, resolve_local_ple_sidecar_path,
     validate_local_ple_sidecar,
+};
+pub use loop_sidecar::{
+    LOOP_SIDECAR_ENTRY_RANK, LOOP_SIDECAR_FORMAT, LOOP_SIDECAR_HC_COUNT, LOOP_SIDECAR_LORA_RANK,
+    LOOP_SIDECAR_MIXER_RANK, LoopSidecarFile, LoopSidecarMeta, load_loop_sidecar,
 };
 pub use lora::{
     LoadedPeftLora, MAX_PEFT_LORA_RANK, PeftLoraConfig, PeftLoraLayerWeights, PeftLoraTarget,

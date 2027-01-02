@@ -11,6 +11,7 @@ mod dsa;
 mod embed;
 mod layers;
 mod loop_sched;
+mod loop_sidecar;
 mod moe;
 mod mtp;
 mod refusal;
@@ -34,7 +35,7 @@ use onecat_ops::mem as ops_mem;
 use onecat_ops::{DevicePtr, OnecatStream, Session};
 use onecat_plan::{LayerKind, ModelConfig, SM70ExecutionPlan};
 use onecat_weights::WeightArena;
-use tracing::{info, warn};
+use tracing::info;
 
 use crate::blocks::{ModelContext, SpecGpuTimer, SplitSavePlan};
 
@@ -43,6 +44,7 @@ use cvec::{CvecGate, maybe_load_cvec};
 use refusal::maybe_load_refusal;
 use cvec_dump::CvecDump;
 use loop_sched::LoopSchedule;
+use loop_sidecar::maybe_load_loop_sidecar;
 pub use types::{Mistral5BlockSpec, Mistral5Rank, build_mistral5_blocks};
 use types::{Mistral5Shared, Mistral5Weights};
 use vision::Mistral5VisionState;
@@ -387,18 +389,27 @@ impl Mistral5Rank {
         });
 
         let cvec_dump = CvecDump::from_env(rank, model_cfg.hidden_size);
-        if plan.loop_dir.is_some() {
-            warn!(
-                loop_dir = ?plan.loop_dir,
-                passes = plan.loop_passes,
-                "--loop-dir accepted but loop sidecar is not loaded yet (P2); \
-                 only the repeated-core visit schedule is applied"
-            );
-        }
+        // Sidecar core window overrides the P1 defaults when present; its
+        // `num_passes_trained` check lives in `maybe_load_loop_sidecar`.
+        let loop_sidecar = maybe_load_loop_sidecar(
+            sess,
+            plan,
+            model_cfg.hidden_size,
+            weights_blocks_len,
+            alloc.max_step_tokens,
+            stream,
+        )?;
+        let (core_start, core_end) = loop_sidecar
+            .as_ref()
+            .map(|rt| (rt.core_start, rt.core_end))
+            .unwrap_or((
+                LoopSchedule::DEFAULT_CORE_START,
+                LoopSchedule::DEFAULT_CORE_END,
+            ));
         let loop_sched = LoopSchedule::build(
             weights_blocks_len,
-            LoopSchedule::DEFAULT_CORE_START,
-            LoopSchedule::DEFAULT_CORE_END,
+            core_start,
+            core_end,
             plan.loop_passes,
         );
         Ok(Self {
@@ -425,6 +436,7 @@ impl Mistral5Rank {
             dump_is_prefill: false,
             dump_tokens: Vec::new(),
             loop_sched,
+            loop_sidecar,
         })
     }
 

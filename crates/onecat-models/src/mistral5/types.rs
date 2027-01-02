@@ -16,6 +16,7 @@ use super::cvec_dump::CvecDump;
 use super::refusal::RefusalRuntime;
 use super::decode_rows::DECODE_ROWS_MAX_TOKENS;
 use super::loop_sched::LoopSchedule;
+use super::loop_sidecar::LoopSidecarRuntime;
 use crate::blocks::{
     HybridGdnPool, LmHeadWeight, ModelContext, SampledDraft, SpecGpuTimer, StepDeviceStaging,
     UnifiedLmHead, VocabParallelEmbed,
@@ -747,6 +748,7 @@ pub struct Mistral5Rank {
     pub(super) dump_is_prefill: bool,
     pub(super) dump_tokens: Vec<i32>,
     pub(super) loop_sched: LoopSchedule,
+    pub(super) loop_sidecar: Option<Arc<LoopSidecarRuntime>>,
 }
 
 impl Mistral5Rank {
