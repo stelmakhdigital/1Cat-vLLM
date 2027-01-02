@@ -358,7 +358,7 @@ mod tests {
             .iter()
             .map(|&l| {
                 (
-                    Box::leak(format!("refusal.{l}").into_boxed_str()),
+                    Box::leak(format!("refusal.{l}").into_boxed_str()) as &str,
                     (0..hidden)
                         .map(|i| (l as f32) * 10.0 + i as f32)
                         .collect::<Vec<f32>>(),
@@ -389,7 +389,8 @@ mod tests {
             .map(|(name, values)| {
                 let shape_val = shape_override.unwrap_or(hidden);
                 let bytes: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
-                (*name, "F32", Box::leak(Box::new([shape_val]) as Box<[usize]>).as_slice(), bytes)
+                let shape: &[usize] = &*Box::leak(Box::new([shape_val]) as Box<[usize]>);
+                (*name, "F32", shape, bytes)
             })
             .collect();
         let refs: Vec<(&str, &str, &[usize], &[u8])> = st_tensors
