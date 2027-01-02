@@ -12,7 +12,7 @@ use serde_json::json;
 
 use crate::QsaIndexMode;
 use crate::{
-    CvecConfig, DEFAULT_AUTO_MAX_CONCURRENCY, EngineConfig, KvCodecKind, ModelConfig,
+    CvecConfig, DEFAULT_AUTO_MAX_CONCURRENCY, EngineConfig, KvCodecKind, LoopConfig, ModelConfig,
     RefusalConfig, SM70ExecutionPlan, format_tight_capacity_warning,
 };
 

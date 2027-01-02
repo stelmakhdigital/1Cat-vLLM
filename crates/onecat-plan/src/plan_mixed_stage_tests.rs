@@ -8,6 +8,7 @@ use super::*;
 use crate::model_config::ModelConfig;
 use crate::scheduler_config::PdRole;
 use crate::CvecConfig;
+use crate::LoopConfig;
 use crate::RefusalConfig;
 
 const GIB: u64 = 1024 * 1024 * 1024;

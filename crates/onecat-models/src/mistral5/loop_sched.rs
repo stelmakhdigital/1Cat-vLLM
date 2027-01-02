@@ -72,7 +72,7 @@ mod tests {
 
     #[test]
     fn single_pass_is_identity() {
-        let sched = LoopSchedule::build(40, DEFAULT_CORE_START, DEFAULT_CORE_END, 1);
+        let sched = LoopSchedule::build(40, LoopSchedule::DEFAULT_CORE_START, LoopSchedule::DEFAULT_CORE_END, 1);
         assert_eq!(sched.visits.len(), 40);
         assert!(sched.is_identity());
         assert_eq!(sched.visits.first(), Some(&(0, 0)));

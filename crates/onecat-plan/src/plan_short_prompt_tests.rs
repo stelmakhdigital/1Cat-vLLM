@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::SM70ExecutionPlan;
 use crate::{
-    CvecConfig, EngineConfig, ModelConfig, RefusalConfig, SchedulerPolicyConfig, ShortPromptChunking,
+    CvecConfig, EngineConfig, LoopConfig, ModelConfig, RefusalConfig, SchedulerPolicyConfig, ShortPromptChunking,
 };
 
 const GIB: u64 = 1024 * 1024 * 1024;

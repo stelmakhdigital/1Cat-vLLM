@@ -17,7 +17,8 @@ use super::{
 };
 use crate::{
     AccelerationRegistry, CommAccelPolicy, CvecConfig, DEFAULT_AUTO_MAX_CONCURRENCY, EngineConfig,
-    GemmAccelPolicy, KvCodecKind, LayerKind, LmHeadAccelPolicy, LmHeadTop1Policy, ModelConfig,
+    GemmAccelPolicy, KvCodecKind, LayerKind, LmHeadAccelPolicy, LmHeadTop1Policy, LoopConfig,
+    ModelConfig,
     ModelFamily, MoeAccelPolicy, PrefillLanePlan, QuantScheme, RefusalConfig, SM70ExecutionPlan,
     SpecAccelPolicy,
 };
