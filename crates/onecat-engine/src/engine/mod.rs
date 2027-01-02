@@ -114,7 +114,7 @@ impl OnecatEngine {
         scheduler_policy: SchedulerPolicyConfig,
         cvec: CvecConfig,
     ) -> Result<Self> {
-        Self::start_with_scheduler_and_cvec_and_refusal_config(
+        Self::start_with_scheduler_and_cvec_and_refusal_and_loop_config(
             config,
             scheduler_policy,
             cvec,
