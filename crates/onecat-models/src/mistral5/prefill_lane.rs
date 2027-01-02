@@ -136,6 +136,10 @@ impl Mistral5PrefillLaneRunner {
                 .cvec
                 .as_ref()
                 .map(|rt| CvecStep { add_scale: 0.0, project_scale: rt.project_scale }),
+            cvec_dump: None,
+            dump_armed: false,
+            dump_is_prefill: false,
+            dump_tokens: &[],
         }
     }
 }

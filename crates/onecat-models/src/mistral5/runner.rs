@@ -43,6 +43,11 @@ impl ModelRunner for Mistral5Rank {
             .gdn_pool
             .map_logical_slots_to_phys(&input.state_slots[..num_seqs])?;
         self.h_gdn_state_slots[..num_seqs].copy_from_slice(&phys_slots);
+        if self.cvec_dump.is_some() {
+            self.dump_armed = true;
+            self.dump_is_prefill = !input.is_pure_decode;
+            self.dump_tokens = input.token_ids.to_vec();
+        }
         if self.cvec.is_some() {
             if input.is_pure_decode {
                 for &token in &input.token_ids {
@@ -106,7 +111,13 @@ impl ModelRunner for Mistral5Rank {
             rows_max: DECODE_ROWS_MAX_TOKENS,
             cvec: self.cvec.as_deref(),
             cvec_step: self.current_cvec_step(),
+            cvec_dump: self.cvec_dump.as_ref(),
+            dump_armed: self.dump_armed,
+            dump_is_prefill: self.dump_is_prefill,
+            dump_tokens: &self.dump_tokens,
         };
+        // Disarm before propagating any error so a failed forward cannot leak
+        // arming into graph capture / MTP paths (which never call prepare_step).
         let completed = ev.forward_backbone(
             sess,
             comm,
@@ -115,7 +126,9 @@ impl ModelRunner for Mistral5Rank {
             Some(&mut self.vision),
             cancel,
             stream,
-        )?;
+        );
+        self.dump_armed = false;
+        let completed = completed?;
         if !completed {
             return Ok(ForwardOutcome::Aborted);
         }

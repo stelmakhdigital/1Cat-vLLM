@@ -12,6 +12,7 @@ use onecat_weights::WeightArena;
 use onecat_plan::ModelConfig;
 
 use super::cvec::{CvecGate, CvecRuntime, CvecStep};
+use super::cvec_dump::CvecDump;
 use super::decode_rows::DECODE_ROWS_MAX_TOKENS;
 use crate::blocks::{
     HybridGdnPool, LmHeadWeight, ModelContext, SampledDraft, SpecGpuTimer, StepDeviceStaging,
@@ -687,6 +688,10 @@ pub(super) struct Mistral5ExecView<'a> {
     pub(super) rows_max: i32,
     pub(super) cvec: Option<&'a CvecRuntime>,
     pub(super) cvec_step: Option<CvecStep>,
+    pub(super) cvec_dump: Option<&'a CvecDump>,
+    pub(super) dump_armed: bool,
+    pub(super) dump_is_prefill: bool,
+    pub(super) dump_tokens: &'a [i32],
 }
 
 /// All rank-local runtime buffers, state pools, KV caches, and optional MTP3 state for Mistral 5.
@@ -732,6 +737,10 @@ pub struct Mistral5Rank {
     pub(super) vision: super::vision::Mistral5VisionState,
     pub(super) cvec_gate: CvecGate,
     pub(super) cvec: Option<Arc<CvecRuntime>>,
+    pub(super) cvec_dump: Option<CvecDump>,
+    pub(super) dump_armed: bool,
+    pub(super) dump_is_prefill: bool,
+    pub(super) dump_tokens: Vec<i32>,
 }
 
 impl Mistral5Rank {
@@ -756,6 +765,10 @@ impl Mistral5Rank {
             rows_max: DECODE_ROWS_MAX_TOKENS,
             cvec: self.cvec.as_deref(),
             cvec_step: self.current_cvec_step(),
+            cvec_dump: None,
+            dump_armed: false,
+            dump_is_prefill: false,
+            dump_tokens: &[],
         }
     }
 }
