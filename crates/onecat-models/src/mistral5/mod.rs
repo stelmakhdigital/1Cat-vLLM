@@ -5,6 +5,7 @@
 
 mod buffers;
 mod cvec;
+mod cvec_dump;
 mod decode_rows;
 mod dsa;
 mod embed;
@@ -37,6 +38,7 @@ use crate::blocks::{ModelContext, SpecGpuTimer, SplitSavePlan};
 
 use buffers::MIB;
 use cvec::{CvecGate, maybe_load_cvec};
+use cvec_dump::CvecDump;
 pub use types::{Mistral5BlockSpec, Mistral5Rank, build_mistral5_blocks};
 use types::{Mistral5Shared, Mistral5Weights};
 use vision::Mistral5VisionState;
@@ -372,6 +374,7 @@ impl Mistral5Rank {
             trellis_experts,
         });
 
+        let cvec_dump = CvecDump::from_env(rank, model_cfg.hidden_size);
         Ok(Self {
             shared,
             lm_head: alloc.lm_head,
@@ -390,6 +393,10 @@ impl Mistral5Rank {
             vision,
             cvec_gate,
             cvec,
+            cvec_dump,
+            dump_armed: false,
+            dump_is_prefill: false,
+            dump_tokens: Vec::new(),
         })
     }
 

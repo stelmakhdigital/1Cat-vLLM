@@ -272,6 +272,39 @@ impl Mistral5ExecView<'_> {
         self.wide_res_step(Some(write_conn), update, reads, num_tokens, stream)
     }
 
+    /// Records the boundary activation for block `b_idx` when armed from
+    /// `prepare_step`; the last block's boundary lives in `d_hidden`, earlier
+    /// ones in `d_norm1` (`next_reads.o1` for non-final blocks).
+    fn dump_boundary_if_armed(
+        &self,
+        b_idx: usize,
+        num_blocks: usize,
+        num_tokens: i32,
+        h: i32,
+        stream: OnecatStream,
+    ) -> Result<()> {
+        if !self.dump_armed {
+            return Ok(());
+        }
+        if let Some(dump) = self.cvec_dump {
+            let buf = if b_idx + 1 == num_blocks {
+                &self.scratch.d_hidden
+            } else {
+                &self.scratch.d_norm1
+            };
+            dump.dump_boundary(
+                buf,
+                num_tokens,
+                h as usize,
+                self.dump_is_prefill,
+                b_idx,
+                self.dump_tokens,
+                stream,
+            )?;
+        }
+        Ok(())
+    }
+
     /// Steers the `next_reads.o1` read output of block `b_idx`: `project`
     /// always, `add` only for pure-decode shape (`num_tokens == num_seqs`).
     /// No-op outside the steered range or when no cvec step is set.
@@ -468,6 +501,7 @@ impl Mistral5ExecView<'_> {
                     stream,
                 )?;
                 self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
+                self.dump_boundary_if_armed(b_idx, num_blocks, num_tokens, h, stream)?;
             } else {
                 let ffn_conn = block
                     .ffn_conn
@@ -522,6 +556,7 @@ impl Mistral5ExecView<'_> {
                     stream,
                 )?;
                 self.apply_cvec(&next_reads, b_idx, num_seqs, num_tokens, stream)?;
+                self.dump_boundary_if_armed(b_idx, num_blocks, num_tokens, h, stream)?;
             }
             pacer.after_layer(b_idx, stream)?;
         }
